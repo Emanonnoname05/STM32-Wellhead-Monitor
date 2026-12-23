@@ -1,0 +1,66 @@
+/**
+ * @file    stm32f4xx_it.c
+ * @brief   Interrupt handlers for Wellhead_App
+ */
+#include "main.h"
+#include "FreeRTOS.h"
+#include "task.h"
+
+/* Provided by FreeRTOS port.c */
+extern void xPortSysTickHandler(void);
+
+/* Provided by Drivers_BSP UART drivers */
+extern void BSP_ESP32_IRQHandler(void);
+extern void BSP_RS485_IRQHandler(void);
+
+void NMI_Handler(void)
+{
+}
+
+void HardFault_Handler(void)
+{
+    while (1) {
+    }
+}
+
+void MemManage_Handler(void)
+{
+    while (1) {
+    }
+}
+
+void BusFault_Handler(void)
+{
+    while (1) {
+    }
+}
+
+void UsageFault_Handler(void)
+{
+    while (1) {
+    }
+}
+
+void DebugMon_Handler(void)
+{
+}
+
+/* SVC_Handler and PendSV_Handler are mapped to FreeRTOS in FreeRTOSConfig.h */
+
+void SysTick_Handler(void)
+{
+    HAL_IncTick();
+    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
+        xPortSysTickHandler();
+    }
+}
+
+void USART2_IRQHandler(void)
+{
+    BSP_ESP32_IRQHandler();
+}
+
+void USART3_IRQHandler(void)
+{
+    BSP_RS485_IRQHandler();
+}

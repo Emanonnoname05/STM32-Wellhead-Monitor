@@ -1,0 +1,661 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>油气井场多参数无线监测节点功能联系图</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #f5f7fb;
+      --content: #eef2f7;
+      --card: #ffffff;
+      --sidebar: #f8fafc;
+      --card-border: #e2e8f0;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --accent: #dbeafe;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #16a34a;
+      --chart-3: #d97706;
+      --chart-4: #7c3aed;
+      --chart-5: #0891b2;
+      --chart-6: #dc2626;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #111a2e;
+        --card: #162238;
+        --sidebar: #0f172a;
+        --card-border: #24324a;
+        --border: #334155;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #60a5fa;
+        --primary-foreground: #0b1120;
+        --secondary: #1e293b;
+        --secondary-foreground: #f1f5f9;
+        --accent: #1d4ed8;
+        --link: #60a5fa;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --error: #f87171;
+        --chart-1: #60a5fa;
+        --chart-2: #4ade80;
+        --chart-3: #fbbf24;
+        --chart-4: #a78bfa;
+        --chart-5: #22d3ee;
+        --chart-6: #f87171;
+      }
+    }
+    @keyframes flowForward {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes flowReverse {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 24; }
+    }
+    .edge-base {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: opacity 0.22s ease, stroke 0.22s ease, stroke-width 0.22s ease;
+    }
+    .edge-flow {
+      fill: none;
+      stroke-width: 2.6;
+      stroke-dasharray: 6 6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .edge-group.dim .edge-base { opacity: 0.18; }
+    .edge-group.active-fwd .edge-base { opacity: 0.3; stroke: var(--flow-color, var(--primary)); }
+    .edge-group.active-rev .edge-base { opacity: 0.3; stroke: var(--flow-color, var(--primary)); }
+    .edge-group.active-fwd .edge-flow {
+      opacity: 1;
+      stroke: var(--flow-color, var(--primary));
+      animation: flowForward 0.9s linear infinite;
+    }
+    .edge-group.active-rev .edge-flow {
+      opacity: 1;
+      stroke: var(--flow-color, var(--primary));
+      animation: flowReverse 0.9s linear infinite;
+    }
+    .node-group {
+      cursor: pointer;
+      transition: opacity 0.22s ease;
+    }
+    .node-group.dim { opacity: 0.22; }
+    .node-rect {
+      fill: var(--card);
+      stroke: var(--border);
+      stroke-width: 1.3;
+      transition: stroke 0.18s ease, stroke-width 0.18s ease, fill 0.18s ease;
+    }
+    .node-group:hover .node-rect {
+      stroke: var(--primary);
+      stroke-width: 1.8;
+    }
+    .node-group.active .node-rect {
+      stroke: var(--node-accent, var(--primary));
+      stroke-width: 2;
+    }
+    .node-group.selected .node-rect {
+      stroke: var(--primary);
+      stroke-width: 2.6;
+    }
+    .mode-btn {
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .mode-btn.active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6 max-w-6xl mx-auto">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <!-- 顶部单行控制条 -->
+    <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
+      <div id="modeBar" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap min-w-0 pb-0.5">
+        <button data-mode="all" class="mode-btn active px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0">全局联系图</button>
+        <button data-mode="normal" class="mode-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0">① 周期采集上报</button>
+        <button data-mode="cache" class="mode-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0">② 断网缓存补传</button>
+        <button data-mode="config" class="mode-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0">③ 远程参数配置</button>
+        <button data-mode="ota" class="mode-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0">④ OTA 远程升级</button>
+        <button data-mode="protect" class="mode-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0">⑤ 72h 容错保护</button>
+      </div>
+      <span class="hidden sm:inline text-xs text-[var(--muted-foreground)] shrink-0">点击模块可查细节</span>
+    </div>
+
+    <!-- 中部三列架构 SVG（零交叉折线设计） -->
+    <div class="w-full overflow-x-auto">
+      <svg id="archSvg" viewBox="0 0 900 304" class="w-full min-w-[720px] h-auto block select-none" role="img" aria-label="油气井场多参数无线监测节点系统功能联系图">
+        <defs>
+          <marker id="arrMuted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--muted-foreground)" />
+          </marker>
+          <marker id="arrPrimary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--primary)" />
+          </marker>
+          <marker id="arrChart1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--chart-1)" />
+          </marker>
+          <marker id="arrWarning" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--warning)" />
+          </marker>
+          <marker id="arrSuccess" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--success)" />
+          </marker>
+          <marker id="arrError" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--error)" />
+          </marker>
+          <marker id="arrChart4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--chart-4)" />
+          </marker>
+        </defs>
+
+        <!-- 三大分区背景框 -->
+        <g id="zones">
+          <rect x="8" y="8" width="204" height="288" rx="10" fill="var(--content)" stroke="var(--card-border)" stroke-width="1.2" />
+          <text x="110" y="25" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">井场感知与供电层</text>
+
+          <rect x="244" y="8" width="394" height="288" rx="10" fill="var(--content)" stroke="var(--card-border)" stroke-width="1.2" />
+          <text x="441" y="25" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">STM32F407 无线监测节点核心</text>
+
+          <rect x="672" y="8" width="220" height="288" rx="10" fill="var(--content)" stroke="var(--card-border)" stroke-width="1.2" />
+          <text x="782" y="25" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">服务端与远程监控层</text>
+        </g>
+
+        <!-- 连线层（严格走通道，零交叉） -->
+        <g id="edges">
+          <!-- 4路传感器汇入采集总线 -> rtos_acq -->
+          <g class="edge-group" data-edge="e_sensors_acq">
+            <path class="edge-base" d="M 202 55 H 228 M 202 104 H 228 M 202 152 H 228 M 202 201 H 228 M 228 55 V 201 M 228 56 H 264" marker-end="url(#arrMuted)" />
+            <path class="edge-flow" d="M 202 55 H 228 M 202 104 H 228 M 202 152 H 228 M 202 201 H 228 M 228 55 V 201 M 228 56 H 264" />
+          </g>
+
+          <!-- 24V 供电 -> 节点 -->
+          <g class="edge-group" data-edge="e_power_node">
+            <path class="edge-base" stroke-dasharray="4 3" d="M 202 264 H 244" marker-end="url(#arrMuted)" />
+            <path class="edge-flow" d="M 202 264 H 244" />
+          </g>
+
+          <!-- rtos_acq <-> rtos_comm -->
+          <g class="edge-group" data-edge="e_acq_comm">
+            <path class="edge-base" d="M 432 60 H 460" marker-end="url(#arrMuted)" />
+            <path class="edge-flow" d="M 432 60 H 460" />
+          </g>
+
+          <!-- rtos_acq -> w25q64 (断网缓存落盘) -->
+          <g class="edge-group" data-edge="e_acq_flash">
+            <path class="edge-base" d="M 348 86 V 110" marker-end="url(#arrMuted)" />
+            <path class="edge-flow" d="M 348 86 V 110" />
+          </g>
+
+          <!-- w25q64 <-> rtos_comm (正向补传 / 反向配置&OTA暂存) -->
+          <g class="edge-group" data-edge="e_flash_comm">
+            <path class="edge-base" d="M 396 110 V 98 H 496 V 86" marker-end="url(#arrMuted)" />
+            <path class="edge-flow" d="M 396 110 V 98 H 496 V 86" />
+          </g>
+
+          <!-- rtc_wdg -> w25q64 (离线时间戳 / 看门狗) -->
+          <g class="edge-group" data-edge="e_rtc_flash">
+            <path class="edge-base" d="M 348 192 V 168" marker-end="url(#arrMuted)" />
+            <path class="edge-flow" d="M 348 192 V 168" />
+          </g>
+
+          <!-- rtos_acq -> local_ui (走左内走廊 x=253) -->
+          <g class="edge-group" data-edge="e_acq_ui">
+            <path class="edge-base" d="M 264 72 H 253 V 267 H 264" marker-end="url(#arrMuted)" />
+            <path class="edge-flow" d="M 264 72 H 253 V 267 H 264" />
+          </g>
+
+          <!-- rtos_comm <-> net_mod -->
+          <g class="edge-group" data-edge="e_comm_net">
+            <path class="edge-base" d="M 543 86 V 110" marker-end="url(#arrMuted)" marker-start="url(#arrMuted)" />
+            <path class="edge-flow" d="M 543 86 V 110" />
+          </g>
+
+          <!-- w25q64 -> boot_ota (走中走廊 x=446) -->
+          <g class="edge-group" data-edge="e_flash_boot">
+            <path class="edge-base" d="M 432 152 H 446 V 236 H 460" marker-end="url(#arrMuted)" />
+            <path class="edge-flow" d="M 432 152 H 446 V 236 H 460" />
+          </g>
+
+          <!-- net_mod <-> emqx (MQTT 双向通道) -->
+          <g class="edge-group" data-edge="e_net_emqx">
+            <path class="edge-base" d="M 626 128 H 654 V 65 H 682" marker-end="url(#arrMuted)" marker-start="url(#arrMuted)" />
+            <path class="edge-flow" d="M 626 128 H 654 V 65 H 682" />
+          </g>
+
+          <!-- net_mod <- backend (HTTP 分片拉取 OTA 固件) -->
+          <g class="edge-group" data-edge="e_net_http">
+            <path class="edge-base" d="M 626 152 H 682" marker-end="url(#arrMuted)" marker-start="url(#arrMuted)" />
+            <path class="edge-flow" d="M 626 152 H 682" />
+          </g>
+
+          <!-- emqx <-> backend -->
+          <g class="edge-group" data-edge="e_emqx_back">
+            <path class="edge-base" d="M 782 96 V 120" marker-end="url(#arrMuted)" marker-start="url(#arrMuted)" />
+            <path class="edge-flow" d="M 782 96 V 120" />
+          </g>
+
+          <!-- backend <-> web_ui -->
+          <g class="edge-group" data-edge="e_back_web">
+            <path class="edge-base" d="M 782 184 V 208" marker-end="url(#arrMuted)" marker-start="url(#arrMuted)" />
+            <path class="edge-flow" d="M 782 184 V 208" />
+          </g>
+        </g>
+
+        <!-- 节点层（15 个可点击模块） -->
+        <g id="nodes">
+          <!-- 左区：井场感知与供电层 -->
+          <g class="node-group" data-node="pressure" tabindex="0" role="button" aria-label="压力采集">
+            <rect class="node-rect" x="18" y="34" width="184" height="42" rx="7" />
+            <text x="110" y="52" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">压力采集</text>
+            <text x="110" y="68" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">4-20mA → ADS1115 (I2C)</text>
+          </g>
+
+          <g class="node-group" data-node="temp" tabindex="0" role="button" aria-label="温度采集">
+            <rect class="node-rect" x="18" y="84" width="184" height="40" rx="7" />
+            <text x="110" y="101" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">温度采集</text>
+            <text x="110" y="117" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">DS18B20 / PT100 探头</text>
+          </g>
+
+          <g class="node-group" data-node="valve" tabindex="0" role="button" aria-label="阀门开关量">
+            <rect class="node-rect" x="18" y="132" width="184" height="40" rx="7" />
+            <text x="110" y="149" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">阀门开关量</text>
+            <text x="110" y="165" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">PC817 光耦隔离 DI</text>
+          </g>
+
+          <g class="node-group" data-node="rs485" tabindex="0" role="button" aria-label="RS485 现场仪表">
+            <rect class="node-rect" x="18" y="180" width="184" height="42" rx="7" />
+            <text x="110" y="198" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">RS485 现场仪表</text>
+            <text x="110" y="214" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">SP3485 · Modbus-RTU</text>
+          </g>
+
+          <g class="node-group" data-node="power" tabindex="0" role="button" aria-label="24V 工业供电">
+            <rect class="node-rect" x="18" y="242" width="184" height="44" rx="7" />
+            <text x="110" y="261" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">24V 工业供电</text>
+            <text x="110" y="277" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">防反接/TVS → 5V → 3.3V</text>
+          </g>
+
+          <!-- 中区左子列 -->
+          <g class="node-group" data-node="rtos_acq" tabindex="0" role="button" aria-label="采集滤波与诊断">
+            <rect class="node-rect" x="264" y="34" width="168" height="52" rx="7" />
+            <text x="348" y="55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">采集滤波与诊断</text>
+            <text x="348" y="73" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">≤2s周期 · 校准 · 断线</text>
+          </g>
+
+          <g class="node-group" data-node="w25q64" tabindex="0" role="button" aria-label="W25Q64 外部 Flash">
+            <rect class="node-rect" x="264" y="110" width="168" height="58" rx="7" />
+            <text x="348" y="132" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">W25Q64 外部 Flash</text>
+            <text x="348" y="150" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">缓存 / 参数 / OTA暂存</text>
+          </g>
+
+          <g class="node-group" data-node="rtc_wdg" tabindex="0" role="button" aria-label="RTC 时钟与看门狗">
+            <rect class="node-rect" x="264" y="192" width="168" height="42" rx="7" />
+            <text x="348" y="210" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">RTC 时钟 &amp; 看门狗</text>
+            <text x="348" y="226" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">离线时间戳 · 72h守护</text>
+          </g>
+
+          <g class="node-group" data-node="local_ui" tabindex="0" role="button" aria-label="OLED 屏与声光告警">
+            <rect class="node-rect" x="264" y="246" width="168" height="42" rx="7" />
+            <text x="348" y="264" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">OLED 屏 &amp; 声光告警</text>
+            <text x="348" y="280" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">数据/版本/缓存 · 蜂鸣</text>
+          </g>
+
+          <!-- 中区右子列 -->
+          <g class="node-group" data-node="rtos_comm" tabindex="0" role="button" aria-label="MQTT 与 OTA 通信任务">
+            <rect class="node-rect" x="460" y="34" width="166" height="52" rx="7" />
+            <text x="543" y="55" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">MQTT / OTA 通信任务</text>
+            <text x="543" y="73" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">JSON收发 · 重连 · 复位</text>
+          </g>
+
+          <g class="node-group" data-node="net_mod" tabindex="0" role="button" aria-label="ESP32-C3 与 W5500 网络模组">
+            <rect class="node-rect" x="460" y="110" width="166" height="58" rx="7" />
+            <text x="543" y="132" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">ESP32-C3 / W5500</text>
+            <text x="543" y="150" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">WiFi/以太网 · 硬复位脚</text>
+          </g>
+
+          <g class="node-group" data-node="boot_ota" tabindex="0" role="button" aria-label="Bootloader 与 App 分区">
+            <rect class="node-rect" x="460" y="192" width="166" height="96" rx="7" />
+            <text x="543" y="218" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">Bootloader &amp; App分区</text>
+            <text x="543" y="238" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">CRC32 完整校验</text>
+            <text x="543" y="256" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">→ 擦写刷机 → 向量表</text>
+            <text x="543" y="274" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">跳转运行 (防变砖)</text>
+          </g>
+
+          <!-- 右区：服务端与远程监控层 -->
+          <g class="node-group" data-node="emqx" tabindex="0" role="button" aria-label="EMQX MQTT 服务器">
+            <rect class="node-rect" x="682" y="34" width="200" height="62" rx="7" />
+            <text x="782" y="59" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">EMQX MQTT 服务器</text>
+            <text x="782" y="78" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">遥测 / 补传 / 配置 / OTA</text>
+          </g>
+
+          <g class="node-group" data-node="backend" tabindex="0" role="button" aria-label="后端服务与数据库">
+            <rect class="node-rect" x="682" y="120" width="200" height="64" rx="7" />
+            <text x="782" y="146" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">后端服务与数据库</text>
+            <text x="782" y="165" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">入库 · 72h日志 · OTA固件</text>
+          </g>
+
+          <g class="node-group" data-node="web_ui" tabindex="0" role="button" aria-label="Web 与上位机监控端">
+            <rect class="node-rect" x="682" y="208" width="200" height="80" rx="7" />
+            <text x="782" y="236" text-anchor="middle" font-size="13" font-weight="600" fill="var(--foreground)">Web / 上位机监控端</text>
+            <text x="782" y="255" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">实时曲线 · 阀门指示灯</text>
+            <text x="782" y="273" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">远程配置 · 一键 OTA</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 底部紧凑说明条（2 行） -->
+    <div id="infoBar" class="border-t border-[var(--card-border)] pt-2 px-1 text-xs leading-5">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span id="infoBadge" class="inline-block w-2 h-2 rounded-full bg-[var(--primary)] shrink-0"></span>
+        <strong id="infoTitle" class="font-semibold text-[var(--foreground)]">全局功能联系图</strong>
+        <span id="infoSub" class="text-[var(--muted-foreground)]">左侧采数据、中间存/算/防死机、右侧收数据与远程下控</span>
+      </div>
+      <div id="infoDetail" class="text-[var(--muted-foreground)] mt-0.5">
+        点击上方按钮观察 5 条核心工作流的动画流向；点击任意方框查看该模块的硬件接口与上下游关系。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODES = {
+      all: {
+        title: "全局功能联系图",
+        sub: "左侧采数据 → 中间处理/缓存/防死机 → 右侧落库展示与远程下控",
+        detail: "节点周期 ≤2s 采集 4 路井场参数，经 WiFi/以太网以 MQTT 协议双向对接 EMQX 服务器；断网写 Flash、在线实时发、异常可自恢复。",
+        color: "var(--primary)",
+        nodes: null,
+        edges: {}
+      },
+      normal: {
+        title: "① 周期采集上报（≤ 2 秒）",
+        sub: "正常联网状态的主数据通路",
+        detail: "传感器/485仪表 → 采集任务（滤波 + 两点校准 + 断线诊断） → 刷新 OLED → 通信任务打包 JSON → WiFi/以太网 → EMQX → 数据库入库 & 网页实时曲线。",
+        color: "var(--chart-1)",
+        nodes: ["pressure", "temp", "valve", "rs485", "rtos_acq", "local_ui", "rtos_comm", "net_mod", "emqx", "backend", "web_ui"],
+        edges: {
+          e_sensors_acq: "fwd",
+          e_acq_ui: "fwd",
+          e_acq_comm: "fwd",
+          e_comm_net: "fwd",
+          e_net_emqx: "fwd",
+          e_emqx_back: "fwd",
+          e_back_web: "fwd"
+        }
+      },
+      cache: {
+        title: "② 断网缓存与自动补传",
+        sub: "弱网/断网期间零丢包闭环",
+        detail: "断网时采集不停机：RTC 赋予精确时间戳 → 写入 W25Q64 环形队列（OLED 显示 Cache 条数）；重连成功后按序读出补传 → EMQX → 补齐历史曲线。",
+        color: "var(--warning)",
+        nodes: ["pressure", "temp", "valve", "rs485", "rtos_acq", "rtc_wdg", "w25q64", "local_ui", "rtos_comm", "net_mod", "emqx", "backend", "web_ui"],
+        edges: {
+          e_sensors_acq: "fwd",
+          e_acq_ui: "fwd",
+          e_rtc_flash: "fwd",
+          e_acq_flash: "fwd",
+          e_flash_comm: "fwd",
+          e_comm_net: "fwd",
+          e_net_emqx: "fwd",
+          e_emqx_back: "fwd",
+          e_back_web: "fwd"
+        }
+      },
+      config: {
+        title: "③ 远程参数配置（掉电记忆）",
+        sub: "从网页下发指令，节点实时生效并存盘",
+        detail: "网页修改上报周期/报警阈值/校准系数 → 后端经 EMQX 下发 JSON → 通信任务解析 → 写入 W25Q64 参数区（掉电不丢）并通知采集任务立即生效。",
+        color: "var(--success)",
+        nodes: ["web_ui", "backend", "emqx", "net_mod", "rtos_comm", "w25q64", "rtos_acq"],
+        edges: {
+          e_back_web: "rev",
+          e_emqx_back: "rev",
+          e_net_emqx: "rev",
+          e_comm_net: "rev",
+          e_flash_comm: "rev",
+          e_acq_comm: "rev"
+        }
+      },
+      ota: {
+        title: "④ OTA 远程固件升级（防变砖）",
+        sub: "MQTT 通知 + HTTP 分片拉取 + Bootloader 搬运",
+        detail: "网页上传 .bin → 后端发 MQTT 升级通知 → 节点走 HTTP 分片拉取固件存入 W25Q64 → 校验 CRC32 通过后重启 → Bootloader 擦写刷入 App 分区并跳转新版本。",
+        color: "var(--chart-4)",
+        nodes: ["web_ui", "backend", "emqx", "net_mod", "rtos_comm", "w25q64", "boot_ota"],
+        edges: {
+          e_back_web: "rev",
+          e_emqx_back: "rev",
+          e_net_emqx: "rev",
+          e_net_http: "rev",
+          e_comm_net: "rev",
+          e_flash_comm: "rev",
+          e_flash_boot: "fwd"
+        }
+      },
+      protect: {
+        title: "⑤ 72 小时容错与自恢复保护",
+        sub: "无人值守连续运行的硬件+软件双保险",
+        detail: "24V 防反接/TVS 稳压防浪涌；IWDG 独立看门狗守护任务死锁；通信任务连不上网 3 次直接拉低 EN/RST 硬重启模组；超限/断线时 OLED 与蜂鸣器立即告警。",
+        color: "var(--error)",
+        nodes: ["power", "rtc_wdg", "rtos_acq", "local_ui", "rtos_comm", "net_mod", "boot_ota"],
+        edges: {
+          e_power_node: "fwd",
+          e_rtc_flash: "fwd",
+          e_acq_ui: "fwd",
+          e_comm_net: "fwd",
+          e_acq_comm: "fwd",
+          e_flash_boot: "fwd"
+        }
+      }
+    };
+
+    const NODE_INFO = {
+      pressure: {
+        title: "压力采集（4-20mA 工业信号）",
+        sub: "接口：250Ω 0.1% 精密电阻 + ADS1115（I2C）",
+        detail: "将 4-20mA 电流转 1-5V 电压，独立 16 位 ADC 消除 WiFi 发射压降干扰；电流 <2mA 报断线、>22mA 报短路，实测误差压到 0.2%~0.5% FS。"
+      },
+      temp: {
+        title: "温度采集",
+        sub: "接口：DS18B20 单总线 / PT100 + MAX31865 (SPI)",
+        detail: "不锈钢防水工业探头，实时读取井口环境或管线温度，支持远程设定高温报警阈值并联动本地声光告警。"
+      },
+      valve: {
+        title: "阀门开关量输入",
+        sub: "接口：PC817 光耦隔离 DI + 软件消抖",
+        detail: "适配 24V 有源或干接点行程开关，光电隔离阻断野外高压串扰，保护 STM32 主控不被浪涌击穿。"
+      },
+      rs485: {
+        title: "RS485 现场仪表",
+        sub: "接口：SP3485 收发器（TVS保护）· Modbus-RTU 主站",
+        detail: "定时轮询井场现有流量计/数显表寄存器（03/04 功能码），答辩可用 USB-485 接电脑 Modbus Slave 模拟器或实体仪表演示。"
+      },
+      power: {
+        title: "24V 工业供电",
+        sub: "路径：24V/12V → 防反接/TVS/保险丝 → DC-DC 5V → LDO 3.3V",
+        detail: "模拟地与数字地单点连接，降低开关电源纹波对压力 ADC 的干扰，保障 72 小时宽压稳定运行。"
+      },
+      rtos_acq: {
+        title: "采集滤波与诊断任务（Task_Sensor）",
+        sub: "周期：≤ 2 秒（默认 1s，可远程动态调整）",
+        detail: "负责汇总 4 路现场数据、中值平均滤波、两点线性标定与断线诊断，同时刷新 OLED 屏并按队列投递给通信任务或离线缓存。"
+      },
+      w25q64: {
+        title: "W25Q64 外部 SPI Flash（8MB）",
+        sub: "三区划分：断网环形缓存区 / 掉电参数区 / OTA 固件暂存区",
+        detail: "按 4KB 扇区对齐擦写，断电不丢失；断网记录可存数万条并带读写指针恢复，同时安全暂存 HTTP 下载的新固件包。"
+      },
+      rtc_wdg: {
+        title: "RTC 实时时钟 & IWDG 独立看门狗",
+        sub: "功能：纽扣电池掉电走时 + 72h 死机自复位",
+        detail: "联网时与服务器自动对时，保证离线缓存每条数据都有准确时间戳；仅在所有 FreeRTOS 任务均正常打卡时才喂狗。"
+      },
+      local_ui: {
+        title: "OLED 本地屏 & 声光告警",
+        sub: "接口：0.96 寸 OLED (I2C) + 蜂鸣器 + 状态 LED",
+        detail: "直观显示实时压力/温度/阀门、联网状态、离线缓存条数（Cache）与固件版本号（v1.0）；超阈值或断线时声光提醒。"
+      },
+      rtos_comm: {
+        title: "MQTT / OTA 通信任务（Task_Comm）",
+        sub: "机制：固定缓冲区零 malloc · 指数退避重连",
+        detail: "维护 JSON 遥测上报、离线批量补传、配置指令解析及 HTTP 分片下载 OTA；连续 3 次重连失败即拉低 EN/RST 硬复位网络模组。"
+      },
+      net_mod: {
+        title: "ESP32-C3 / W5500 网络模组",
+        sub: "通道：WiFi（必选）+ SPI 以太网（可选主备冗余）",
+        detail: "负责接入现场路由/手机热点，同时承载 MQTT 双向消息通道和 HTTP 固件拉取通道，受 STM32 GPIO 硬复位脚直接管控。"
+      },
+      boot_ota: {
+        title: "Bootloader & 内部 Flash App 分区",
+        sub: "流程：读升级标志 → CRC32 校验 → 搬运刷机 → VTOR 重定向跳转",
+        detail: "Bootloader 独立固化不被覆盖；新固件下载损坏或中途断电均保留原程序不变砖，跳转前关闭全局中断与外设时钟。"
+      },
+      emqx: {
+        title: "EMQX MQTT 消息服务器",
+        sub: "4 类 Topic：遥测 / 历史补传 / 远程配置 / OTA 指令",
+        detail: "轻量级物联网消息经纪人，支持 QoS1 确认机制，解耦现场节点与后端应用，自带控制台便于调试抓包。"
+      },
+      backend: {
+        title: "后端服务与数据库",
+        sub: "推荐栈：Python FastAPI + SQLite/MySQL",
+        detail: "订阅 EMQX 数据落库并记录 72h 在线/重连/丢包日志，提供 HTTP 接口供网页查询曲线和供节点分片拉取 .bin 固件。"
+      },
+      web_ui: {
+        title: "Web / 上位机监控端",
+        sub: "功能：实时大屏 · 阀门灯 · 历史曲线 · 远程下控",
+        detail: "浏览器打开即可演示所有毕设要求：查看实时及补传数据曲线、远程修改采样周期与报警阈值、一键上传新固件触发 OTA。"
+      }
+    };
+
+    const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
+    const nodeGroups = Array.from(document.querySelectorAll(".node-group"));
+    const edgeGroups = Array.from(document.querySelectorAll(".edge-group"));
+    const infoBadge = document.getElementById("infoBadge");
+    const infoTitle = document.getElementById("infoTitle");
+    const infoSub = document.getElementById("infoSub");
+    const infoDetail = document.getElementById("infoDetail");
+
+    let currentMode = "all";
+    let selectedNode = null;
+
+    function updateInfoBar() {
+      if (selectedNode && NODE_INFO[selectedNode]) {
+        const info = NODE_INFO[selectedNode];
+        infoBadge.style.backgroundColor = "var(--primary)";
+        infoTitle.textContent = info.title;
+        infoSub.textContent = info.sub;
+        infoDetail.textContent = info.detail;
+      } else {
+        const mode = MODES[currentMode];
+        infoBadge.style.backgroundColor = mode.color;
+        infoTitle.textContent = mode.title;
+        infoSub.textContent = mode.sub;
+        infoDetail.textContent = mode.detail;
+      }
+    }
+
+    function applyMode(modeKey) {
+      currentMode = modeKey;
+      selectedNode = null;
+      const mode = MODES[modeKey];
+
+      modeButtons.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === modeKey);
+      });
+
+      nodeGroups.forEach(g => {
+        const id = g.dataset.node;
+        g.classList.remove("selected");
+        if (!mode.nodes) {
+          g.classList.remove("dim", "active");
+          g.style.removeProperty("--node-accent");
+        } else if (mode.nodes.includes(id)) {
+          g.classList.remove("dim");
+          g.classList.add("active");
+          g.style.setProperty("--node-accent", mode.color);
+        } else {
+          g.classList.add("dim");
+          g.classList.remove("active");
+          g.style.removeProperty("--node-accent");
+        }
+      });
+
+      edgeGroups.forEach(g => {
+        const id = g.dataset.edge;
+        const dir = mode.edges[id];
+        g.classList.remove("dim", "active-fwd", "active-rev");
+        if (!mode.nodes) {
+          g.style.removeProperty("--flow-color");
+        } else if (dir === "fwd") {
+          g.classList.add("active-fwd");
+          g.style.setProperty("--flow-color", mode.color);
+        } else if (dir === "rev") {
+          g.classList.add("active-rev");
+          g.style.setProperty("--flow-color", mode.color);
+        } else {
+          g.classList.add("dim");
+          g.style.removeProperty("--flow-color");
+        }
+      });
+
+      updateInfoBar();
+    }
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener("click", () => applyMode(btn.dataset.mode));
+    });
+
+    nodeGroups.forEach(g => {
+      const onSelect = () => {
+        const id = g.dataset.node;
+        if (selectedNode === id) {
+          selectedNode = null;
+          g.classList.remove("selected");
+        } else {
+          nodeGroups.forEach(n => n.classList.remove("selected"));
+          selectedNode = id;
+          g.classList.add("selected");
+          g.classList.remove("dim");
+        }
+        updateInfoBar();
+      };
+      g.addEventListener("click", onSelect);
+      g.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect();
+        }
+      });
+    });
+
+    applyMode("all");
+  </script>
+</body>
+</html>
+

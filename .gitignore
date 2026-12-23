@@ -1,0 +1,33 @@
+# Large installers & downloaded third-party SDKs (use fetch_sdk.ps1 to restore)
+03_Software_Installers/*.exe
+04_Firmware_STM32/ThirdParty/
+04_Firmware_STM32/_sdk_tmp/
+*.zip
+
+# Build artifacts & caches
+**/build/
+**/Debug/
+**/Release/
+**/__pycache__/
+*.pyc
+*.pyo
+*.o
+*.d
+*.su
+*.map
+
+# Runtime SQLite database
+06_Server_Web/data/*.db
+06_Server_Web/data/*.db-journal
+06_Server_Web/data/*.db-wal
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+*.tmp
+*.log
+
+# Installed desktop apps placed under project folder
+lceda-pro/
+*.exe
+*.dll

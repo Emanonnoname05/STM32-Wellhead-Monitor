@@ -1,0 +1,607 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>阀门开关量输入交互图解</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #f5f7fb;
+      --content: #eef2f7;
+      --card: #ffffff;
+      --sidebar: #f8fafc;
+      --card-border: #e2e8f0;
+      --border: #cbd5e1;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --accent: #dbeafe;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #16a34a;
+      --chart-3: #d97706;
+      --chart-4: #7c3aed;
+      --chart-5: #0891b2;
+      --chart-6: #dc2626;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #111a2e;
+        --card: #162238;
+        --sidebar: #0f172a;
+        --card-border: #24324a;
+        --border: #334155;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #60a5fa;
+        --primary-foreground: #0b1120;
+        --secondary: #1e293b;
+        --secondary-foreground: #f1f5f9;
+        --accent: #1d4ed8;
+        --link: #60a5fa;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --error: #f87171;
+        --chart-1: #60a5fa;
+        --chart-2: #4ade80;
+        --chart-3: #fbbf24;
+        --chart-4: #a78bfa;
+        --chart-5: #22d3ee;
+        --chart-6: #f87171;
+      }
+    }
+    @keyframes flowDash {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes surgePulse {
+      0% { opacity: 0; transform: translateX(-16px); }
+      25% { opacity: 1; transform: translateX(0); }
+      55% { opacity: 1; transform: translateX(6px); }
+      100% { opacity: 0; transform: translateX(-12px); }
+    }
+    @keyframes photonMove {
+      0% { stroke-dashoffset: 16; opacity: 0.45; }
+      50% { opacity: 1; }
+      100% { stroke-dashoffset: 0; opacity: 0.45; }
+    }
+    .anim-flow {
+      stroke-dasharray: 6 6;
+      animation: flowDash 0.85s linear infinite;
+    }
+    .anim-photon {
+      stroke-dasharray: 4 4;
+      animation: photonMove 0.75s linear infinite;
+    }
+    .surge-active {
+      animation: surgePulse 0.65s ease-in-out 3;
+    }
+    .tab-btn {
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn.active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .valve-clickable {
+      cursor: pointer;
+    }
+    .smooth-trans {
+      transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.22s ease, stroke 0.22s ease, fill 0.22s ease;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6 max-w-6xl mx-auto">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <!-- 顶部单行控制条 -->
+    <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
+      <div id="tabBar" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap min-w-0">
+        <button data-view="scene" class="tab-btn active px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0">图 1：井口实物与桌面模拟</button>
+        <button data-view="circuit" class="tab-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0">图 2：PC817 光耦防烧电路</button>
+        <button data-view="wave" class="tab-btn px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0">图 3：波形与软件防抖</button>
+      </div>
+      <button id="toggleValveBtn" class="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] text-xs font-medium shrink-0 hover:border-[var(--primary)]">
+        <span id="valveDot" class="inline-block w-2.5 h-2.5 rounded-full bg-[var(--error)]"></span>
+        <span id="valveBtnText">当前：关阀（点我开阀）</span>
+      </button>
+    </div>
+
+    <!-- 中部 SVG 三视图区 -->
+    <div class="w-full overflow-x-auto">
+      <svg id="mainSvg" viewBox="0 0 880 292" class="w-full min-w-[700px] h-auto block select-none" role="img" aria-label="阀门开关量输入三视图交互图解">
+        <defs>
+          <marker id="arrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--muted-foreground)" />
+          </marker>
+          <marker id="arrSuccess" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--success)" />
+          </marker>
+          <marker id="arrWarning" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--warning)" />
+          </marker>
+          <marker id="arrPrimary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--primary)" />
+          </marker>
+          <marker id="arrError" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--error)" />
+          </marker>
+        </defs>
+
+        <!-- ==================== 视图 1：井口实物与桌面模拟 ==================== -->
+        <g id="view-scene">
+          <!-- 左区背景 -->
+          <rect x="10" y="10" width="510" height="272" rx="10" fill="var(--content)" stroke="var(--card-border)" stroke-width="1.2" />
+          <text x="26" y="32" font-size="13" font-weight="600" fill="var(--foreground)">真实油气井场怎么测？（点击阀门可切换）</text>
+
+          <!-- 可点击的阀门与管道组 -->
+          <g id="sceneValveClick" class="valve-clickable">
+            <!-- 油气管道 -->
+            <rect x="30" y="156" width="320" height="44" rx="4" fill="var(--card)" stroke="var(--border)" stroke-width="1.8" />
+            <!-- 左右法兰盘 -->
+            <rect x="50" y="144" width="12" height="68" rx="2" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <rect x="318" y="144" width="12" height="68" rx="2" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="106" y="220" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">油气管道</text>
+
+            <!-- 管道内流体流动（开阀显示） -->
+            <g id="scenePipeFlow" class="smooth-trans" opacity="0">
+              <line x1="68" y1="178" x2="146" y2="178" stroke="var(--success)" stroke-width="3" class="anim-flow" marker-end="url(#arrSuccess)" />
+              <line x1="230" y1="178" x2="310" y2="178" stroke="var(--success)" stroke-width="3" class="anim-flow" marker-end="url(#arrSuccess)" />
+            </g>
+
+            <!-- 阀体底座 -->
+            <circle cx="190" cy="178" r="34" fill="var(--card)" stroke="var(--border)" stroke-width="2" />
+            <!-- 阀芯挡板（旋转 90° 表示开/关） -->
+            <g id="sceneValveCore" class="smooth-trans" transform="rotate(0 190 178)">
+              <rect x="183" y="149" width="14" height="58" rx="4" fill="var(--error)" opacity="0.88" />
+              <rect x="166" y="174" width="48" height="8" rx="2" fill="var(--foreground)" opacity="0.2" />
+            </g>
+            <!-- 阀杆与手轮指示 -->
+            <rect x="184" y="116" width="12" height="28" rx="2" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <rect x="160" y="108" width="60" height="10" rx="5" id="sceneHandwheel" fill="var(--error)" class="smooth-trans" />
+            <text id="sceneValveTag" x="190" y="232" text-anchor="middle" font-size="12" font-weight="600" fill="var(--error)">阀门已关闭（截断）</text>
+
+            <!-- 限位开关盒（行程开关） -->
+            <rect x="228" y="64" width="96" height="54" rx="7" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="276" y="84" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">限位开关盒</text>
+            <!-- 内部触点示意 -->
+            <circle cx="254" cy="102" r="3.5" fill="var(--muted-foreground)" />
+            <circle cx="298" cy="102" r="3.5" fill="var(--muted-foreground)" />
+            <line id="sceneLimitContact" x1="254" y1="102" x2="294" y2="90" stroke="var(--error)" stroke-width="2.6" stroke-linecap="round" class="smooth-trans" />
+            <!-- 机械拨杆连接阀杆与开关盒 -->
+            <line id="sceneCamArm" x1="196" y1="113" x2="232" y2="102" stroke="var(--warning)" stroke-width="2.6" stroke-linecap="round" class="smooth-trans" />
+            <text id="sceneContactText" x="276" y="56" text-anchor="middle" font-size="12" fill="var(--error)">触点断开（无电流）</text>
+          </g>
+
+          <!-- 24V 信号双线 -> 节点绿色端子 -->
+          <path id="sceneWireTop" d="M 324 84 H 378 V 118 H 394" fill="none" stroke="var(--muted-foreground)" stroke-width="2" />
+          <path id="sceneWireBot" d="M 324 102 H 366 V 134 H 394" fill="none" stroke="var(--muted-foreground)" stroke-width="2" />
+          <text x="358" y="76" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">24V 信号线</text>
+
+          <!-- 绿色 2 针端子 -->
+          <rect x="394" y="108" width="18" height="36" rx="3" fill="var(--success)" opacity="0.88" stroke="var(--border)" stroke-width="1" />
+          <circle cx="403" cy="118" r="3" fill="var(--card)" />
+          <circle cx="403" cy="134" r="3" fill="var(--card)" />
+          <text x="403" y="158" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">DI+/DI-</text>
+
+          <!-- 监测节点缩略盒 -->
+          <rect x="412" y="76" width="96" height="122" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.6" />
+          <text x="460" y="96" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">监测节点</text>
+          <!-- 迷你 OLED -->
+          <rect x="422" y="108" width="76" height="44" rx="4" fill="var(--content)" stroke="var(--primary)" stroke-width="1.4" />
+          <text x="460" y="126" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">OLED 屏</text>
+          <text id="sceneOledText" x="460" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="var(--error)">VAL: OFF</text>
+          <!-- MQTT 状态小字 -->
+          <text x="460" y="176" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">2s 内上报</text>
+          <text x="460" y="191" text-anchor="middle" font-size="12" fill="var(--primary)">MQTT →</text>
+
+          <!-- 底部总结提示 -->
+          <text x="26" y="264" font-size="12" fill="var(--muted-foreground)">提示：阀门一动 → 压住/松开限位开关 → 节点 2 秒内获知开关状态，无需人工巡检。</text>
+
+          <!-- 右区：答辩桌面 1:1 模拟 -->
+          <rect x="536" y="10" width="334" height="272" rx="10" fill="var(--content)" stroke="var(--card-border)" stroke-width="1.2" />
+          <text x="552" y="32" font-size="13" font-weight="600" fill="var(--foreground)">答辩桌面上怎么 1:1 模拟？</text>
+
+          <!-- 上卡片：5元钮子开关模拟 -->
+          <g id="sceneDeskClick" class="valve-clickable">
+            <rect x="552" y="48" width="302" height="98" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.3" />
+            <text x="568" y="70" font-size="12" font-weight="600" fill="var(--foreground)">① 桌面实物替代：行程 / 钮子开关（约 5 元）</text>
+            <!-- 开关底座与拨杆 -->
+            <rect x="576" y="88" width="44" height="34" rx="5" fill="var(--content)" stroke="var(--border)" stroke-width="1.5" />
+            <circle cx="598" cy="105" r="5" fill="var(--muted-foreground)" />
+            <line id="sceneDeskLever" x1="598" y1="105" x2="582" y2="82" stroke="var(--error)" stroke-width="4" stroke-linecap="round" class="smooth-trans" />
+            <text x="634" y="100" font-size="12" fill="var(--muted-foreground)">接板子绿色 DI+ / DI- 端子</text>
+            <text x="634" y="120" font-size="12" fill="var(--foreground)">用手拨一下开关 = 模拟阀门开关</text>
+          </g>
+
+          <!-- 连接箭头 -->
+          <line x1="703" y1="146" x2="703" y2="168" stroke="var(--primary)" stroke-width="2" marker-end="url(#arrPrimary)" />
+
+          <!-- 下卡片：电脑监控网页实时联动 -->
+          <rect x="552" y="170" width="302" height="96" rx="8" fill="var(--card)" stroke="var(--border)" stroke-width="1.3" />
+          <text x="568" y="192" font-size="12" font-weight="600" fill="var(--foreground)">② 电脑网页端实时显示</text>
+          <circle id="sceneWebDot" cx="586" cy="224" r="14" fill="var(--error)" class="smooth-trans" />
+          <text id="sceneWebState" x="612" y="220" font-size="13" font-weight="700" fill="var(--error)">井口主阀：已关闭</text>
+          <text id="sceneWebJson" x="612" y="242" font-size="12" font-family="monospace" fill="var(--muted-foreground)">{"valve": 0, "alarm": "normal"}</text>
+        </g>
+
+        <!-- ==================== 视图 2：PC817 光耦隔离电路 ==================== -->
+        <g id="view-circuit" style="display:none;">
+          <!-- 左侧 24V 外部现场侧背景 -->
+          <rect x="10" y="10" width="330" height="272" rx="10" fill="var(--content)" stroke="var(--card-border)" stroke-width="1.2" />
+          <text x="26" y="32" font-size="13" font-weight="600" fill="var(--warning)">外部现场侧（24V · 易受雷击/干扰）</text>
+
+          <!-- 右侧 3.3V STM32 主控侧背景 -->
+          <rect x="470" y="10" width="400" height="272" rx="10" fill="var(--content)" stroke="var(--card-border)" stroke-width="1.2" />
+          <text x="488" y="32" font-size="13" font-weight="600" fill="var(--success)">STM32 主控侧（3.3V · 绝对安全）</text>
+
+          <!-- 24V_EXT 电源符号 -->
+          <rect x="24" y="68" width="64" height="28" rx="5" fill="var(--card)" stroke="var(--warning)" stroke-width="1.5" />
+          <text x="56" y="86" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warning)">24V_EXT</text>
+
+          <!-- 顶部导线：24V -> SW -> R1 -> PC817 Pin1 -->
+          <path id="cirWireIn" d="M 88 82 H 116" fill="none" stroke="var(--muted-foreground)" stroke-width="2.2" />
+          <!-- 阀门开关 SW -->
+          <circle cx="116" cy="82" r="4" fill="var(--card)" stroke="var(--foreground)" stroke-width="1.8" />
+          <circle cx="158" cy="82" r="4" fill="var(--card)" stroke="var(--foreground)" stroke-width="1.8" />
+          <line id="cirSwArm" x1="116" y1="82" x2="154" y2="66" stroke="var(--error)" stroke-width="2.8" stroke-linecap="round" class="smooth-trans" />
+          <text x="137" y="58" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">阀门 SW</text>
+
+          <path id="cirWireR1" d="M 158 82 H 188" fill="none" stroke="var(--muted-foreground)" stroke-width="2.2" />
+          <!-- 限流电阻 R1 -->
+          <rect x="188" y="71" width="62" height="22" rx="3" fill="var(--card)" stroke="var(--border)" stroke-width="1.8" />
+          <text x="219" y="86" text-anchor="middle" font-size="12" fill="var(--foreground)">2.2kΩ</text>
+          <text x="219" y="64" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">R1 限流</text>
+
+          <path id="cirWireLedTop" d="M 250 82 H 362 V 104" fill="none" stroke="var(--muted-foreground)" stroke-width="2.2" />
+          <!-- 反并联防反接二极管 D1 -->
+          <line x1="296" y1="82" x2="296" y2="188" stroke="var(--muted-foreground)" stroke-width="1.5" />
+          <polygon points="286,144 306,144 296,126" fill="var(--card)" stroke="var(--muted-foreground)" stroke-width="1.6" />
+          <line x1="286" y1="126" x2="306" y2="126" stroke="var(--muted-foreground)" stroke-width="2" />
+          <text x="256" y="138" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">D1 防反接</text>
+          <text x="256" y="153" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">(1N4148)</text>
+
+          <!-- 底部返回线：PC817 Pin2 -> GND_EXT -->
+          <path id="cirWireLedBot" d="M 362 162 V 188 H 88" fill="none" stroke="var(--muted-foreground)" stroke-width="2.2" />
+          <rect x="24" y="174" width="64" height="28" rx="5" fill="var(--card)" stroke="var(--border)" stroke-width="1.5" />
+          <text x="56" y="192" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">GND_EXT</text>
+
+          <!-- 电流状态标签 -->
+          <text id="cirCurrentLabel" x="176" y="218" text-anchor="middle" font-size="12" font-weight="600" fill="var(--error)">回路断开：I = 0 mA</text>
+          <text x="176" y="238" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">两路地线完全分开，互不共地</text>
+
+          <!-- 浪涌脉冲动画组（点击模拟浪涌按钮显示） -->
+          <g id="surgeGroup" opacity="0" pointer-events="none">
+            <rect x="190" y="96" width="136" height="24" rx="5" fill="var(--error)" opacity="0.92" />
+            <text x="258" y="112" text-anchor="middle" font-size="12" font-weight="600" fill="var(--primary-foreground)">⚡ 野外干扰脉冲</text>
+            <path d="M 310 132 L 326 122 L 322 138 L 340 130" fill="none" stroke="var(--error)" stroke-width="2.6" stroke-linecap="round" />
+          </g>
+
+          <!-- 中间 PC817 光耦芯片与隔离墙 -->
+          <rect x="348" y="54" width="114" height="196" rx="8" fill="var(--card)" stroke="var(--primary)" stroke-width="2" stroke-dasharray="5 3" />
+          <text x="405" y="46" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary)">PC817 光耦芯片</text>
+          <!-- 中央电气隔离墙 -->
+          <line x1="405" y1="62" x2="405" y2="244" stroke="var(--warning)" stroke-width="2.4" stroke-dasharray="6 4" />
+          <text x="405" y="264" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warning)">电气隔离墙 · 铜线不相连</text>
+          <text x="405" y="279" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">（耐压高达 5000V）</text>
+
+          <!-- Pin 1/2 内部 LED -->
+          <text x="358" y="99" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">1</text>
+          <text x="358" y="176" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">2</text>
+          <polygon id="cirLedTri" points="354,124 370,124 362,144" fill="var(--card)" stroke="var(--muted-foreground)" stroke-width="1.8" class="smooth-trans" />
+          <line x1="354" y1="144" x2="370" y2="144" stroke="var(--muted-foreground)" stroke-width="2" />
+
+          <!-- 光子波浪箭头（开阀发光时出现） -->
+          <g id="cirPhotons" opacity="0" class="smooth-trans">
+            <line x1="376" y1="122" x2="424" y2="122" stroke="var(--warning)" stroke-width="2.4" class="anim-photon" marker-end="url(#arrWarning)" />
+            <line x1="376" y1="134" x2="424" y2="134" stroke="var(--warning)" stroke-width="2.4" class="anim-photon" marker-end="url(#arrWarning)" />
+            <line x1="376" y1="146" x2="424" y2="146" stroke="var(--warning)" stroke-width="2.4" class="anim-photon" marker-end="url(#arrWarning)" />
+          </g>
+
+          <!-- Pin 4/3 内部 NPN 光敏三极管 -->
+          <text x="452" y="99" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">4</text>
+          <text x="452" y="176" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">3</text>
+          <line id="cirTrBase" x1="436" y1="116" x2="436" y2="152" stroke="var(--foreground)" stroke-width="2.8" />
+          <line x1="436" y1="124" x2="452" y2="104" stroke="var(--foreground)" stroke-width="2" />
+          <line x1="436" y1="142" x2="452" y2="162" stroke="var(--foreground)" stroke-width="2" />
+          <polygon points="444,158 452,162 450,153" fill="var(--foreground)" />
+
+          <!-- 右侧 3.3V 上拉电阻 R2 -->
+          <rect x="504" y="48" width="56" height="24" rx="4" fill="var(--card)" stroke="var(--success)" stroke-width="1.5" />
+          <text x="532" y="64" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">3.3V</text>
+          <line x1="532" y1="72" x2="532" y2="86" stroke="var(--success)" stroke-width="2" />
+          <rect x="518" y="86" width="28" height="36" rx="3" fill="var(--card)" stroke="var(--border)" stroke-width="1.6" />
+          <text x="564" y="102" font-size="12" fill="var(--muted-foreground)">R2</text>
+          <text x="564" y="117" font-size="12" fill="var(--muted-foreground)">10kΩ</text>
+          <line x1="532" y1="122" x2="532" y2="144" stroke="var(--foreground)" stroke-width="2" />
+
+          <!-- 节点连线 Pin4 -> R2 下端 -> STM32 PA0 -->
+          <path id="cirSigLine" d="M 452 104 H 492 V 144 H 662" fill="none" stroke="var(--success)" stroke-width="2.4" />
+          <circle cx="532" cy="144" r="3.5" fill="var(--foreground)" />
+          <circle cx="604" cy="144" r="3.5" fill="var(--foreground)" />
+
+          <!-- 滤波电容 C1 对地 -->
+          <line x1="604" y1="144" x2="604" y2="170" stroke="var(--muted-foreground)" stroke-width="1.8" />
+          <line x1="590" y1="170" x2="618" y2="170" stroke="var(--foreground)" stroke-width="2.4" />
+          <line x1="590" y1="178" x2="618" y2="178" stroke="var(--foreground)" stroke-width="2.4" />
+          <line x1="604" y1="178" x2="604" y2="206" stroke="var(--muted-foreground)" stroke-width="1.8" />
+          <text x="632" y="176" font-size="12" fill="var(--muted-foreground)">C1</text>
+          <text x="632" y="191" font-size="12" fill="var(--muted-foreground)">100nF</text>
+
+          <!-- 右侧 GND 线 -->
+          <path d="M 452 162 V 206 H 604" fill="none" stroke="var(--muted-foreground)" stroke-width="2" />
+          <line x1="518" y1="206" x2="518" y2="218" stroke="var(--muted-foreground)" stroke-width="2" />
+          <line x1="504" y1="218" x2="532" y2="218" stroke="var(--muted-foreground)" stroke-width="2.2" />
+          <line x1="509" y1="224" x2="527" y2="224" stroke="var(--muted-foreground)" stroke-width="1.8" />
+          <line x1="514" y1="230" x2="522" y2="230" stroke="var(--muted-foreground)" stroke-width="1.5" />
+          <text x="518" y="246" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">GND (主板地)</text>
+
+          <!-- STM32 GPIO 框 -->
+          <rect x="662" y="96" width="192" height="106" rx="8" fill="var(--card)" stroke="var(--primary)" stroke-width="2" />
+          <text x="758" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">STM32F407 引脚</text>
+          <text x="758" y="141" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">如 PA0（普通输入 GPIO）</text>
+          <rect id="cirMcuBadge" x="684" y="154" width="148" height="32" rx="6" fill="var(--content)" stroke="var(--error)" stroke-width="1.5" />
+          <text id="cirMcuRead" x="758" y="175" text-anchor="middle" font-size="12" font-weight="700" fill="var(--error)">3.3V (1) → 关阀</text>
+
+          <text id="cirLogicNote" x="676" y="262" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">光敏管截止 → 上拉电阻把引脚拉高到 3.3V（低电平有效）</text>
+        </g>
+
+        <!-- ==================== 视图 3：波形与软件防抖 ==================== -->
+        <g id="view-wave" style="display:none;">
+          <!-- 左侧双通道示波器背景 -->
+          <rect x="10" y="10" width="554" height="272" rx="10" fill="var(--content)" stroke="var(--card-border)" stroke-width="1.2" />
+
+          <!-- 上通道：原始带毛刺波形 -->
+          <text x="26" y="32" font-size="13" font-weight="600" fill="var(--foreground)">上通道：STM32 引脚原始电压（未消抖）</text>
+          <line x1="60" y1="54" x2="540" y2="54" stroke="var(--card-border)" stroke-width="1" stroke-dasharray="4 4" />
+          <line x1="60" y1="112" x2="540" y2="112" stroke="var(--card-border)" stroke-width="1" stroke-dasharray="4 4" />
+          <text x="52" y="58" text-anchor="end" font-size="12" fill="var(--muted-foreground)">3.3V</text>
+          <text x="52" y="116" text-anchor="end" font-size="12" fill="var(--muted-foreground)">0V</text>
+
+          <!-- 抖动高亮框 -->
+          <rect x="176" y="42" width="110" height="82" rx="4" fill="var(--warning)" opacity="0.16" stroke="var(--warning)" stroke-width="1" stroke-dasharray="3 2" />
+          <text x="231" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warning)">机械触点抖动（约 5~15ms，直接读会误报多次！）</text>
+
+          <!-- 原始波形路径（JS 根据开/关阀动态更新） -->
+          <path id="waveRawPath" d="" fill="none" stroke="var(--warning)" stroke-width="2.6" stroke-linejoin="round" />
+
+          <!-- 20ms 消抖确认窗（跨上下通道） -->
+          <rect x="286" y="42" width="90" height="202" fill="var(--primary)" opacity="0.1" />
+          <line x1="286" y1="42" x2="286" y2="244" stroke="var(--primary)" stroke-width="1.2" stroke-dasharray="3 3" />
+          <line x1="376" y1="42" x2="376" y2="244" stroke="var(--primary)" stroke-width="1.2" stroke-dasharray="3 3" />
+          <text x="331" y="262" text-anchor="middle" font-size="12" font-weight="600" fill="var(--primary)">20ms 消抖确认窗</text>
+
+          <!-- 下通道：消抖后干净波形 -->
+          <text x="26" y="168" font-size="13" font-weight="600" fill="var(--foreground)">下通道：软件消抖后的可靠结果</text>
+          <line x1="60" y1="184" x2="540" y2="184" stroke="var(--card-border)" stroke-width="1" stroke-dasharray="4 4" />
+          <line x1="60" y1="242" x2="540" y2="242" stroke="var(--card-border)" stroke-width="1" stroke-dasharray="4 4" />
+          <text x="52" y="188" text-anchor="end" font-size="12" fill="var(--muted-foreground)">开</text>
+          <text x="52" y="246" text-anchor="end" font-size="12" fill="var(--muted-foreground)">关</text>
+
+          <path id="waveCleanPath" d="" fill="none" stroke="var(--success)" stroke-width="2.8" stroke-linejoin="round" />
+          <circle id="waveConfirmDot" cx="376" cy="184" r="5" fill="var(--success)" />
+          <text x="456" y="216" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)">干净跳变 · 只上报 1 次</text>
+
+          <!-- 右侧 3 步流程卡片 -->
+          <rect x="578" y="10" width="292" height="272" rx="10" fill="var(--content)" stroke="var(--card-border)" stroke-width="1.2" />
+          <text x="594" y="32" font-size="13" font-weight="600" fill="var(--foreground)">单片机消抖处理 3 步走</text>
+
+          <rect x="594" y="48" width="260" height="58" rx="7" fill="var(--card)" stroke="var(--warning)" stroke-width="1.5" />
+          <text x="610" y="70" font-size="12" font-weight="700" fill="var(--foreground)">Step 1：检测引脚电平变化</text>
+          <text id="waveStep1" x="610" y="92" font-size="12" fill="var(--muted-foreground)">检测到 0V → 3.3V 上升沿（疑似关阀）</text>
+
+          <line x1="724" y1="106" x2="724" y2="128" stroke="var(--primary)" stroke-width="2" marker-end="url(#arrPrimary)" />
+
+          <rect x="594" y="128" width="260" height="58" rx="7" fill="var(--card)" stroke="var(--primary)" stroke-width="1.5" />
+          <text x="610" y="150" font-size="12" font-weight="700" fill="var(--foreground)">Step 2：延时 20ms 再次复核</text>
+          <text x="610" y="172" font-size="12" fill="var(--muted-foreground)">避开机械弹跳期，若电平稳定才确认有效</text>
+
+          <line x1="724" y1="186" x2="724" y2="208" stroke="var(--success)" stroke-width="2" marker-end="url(#arrSuccess)" />
+
+          <rect x="594" y="208" width="260" height="58" rx="7" fill="var(--card)" stroke="var(--success)" stroke-width="1.5" />
+          <text x="610" y="230" font-size="12" font-weight="700" fill="var(--foreground)">Step 3：状态翻转并立即上报</text>
+          <text id="waveStep3" x="610" y="252" font-size="12" fill="var(--muted-foreground)">刷新 OLED + 发送 {"valve": 0}</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 底部紧凑说明条 -->
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--card-border)] pt-2 px-1 text-xs leading-5">
+      <div class="min-w-0 flex-1">
+        <strong id="footerTitle" class="font-semibold text-[var(--foreground)]">图 1 · 井口实物与桌面模拟：</strong>
+        <span id="footerDesc" class="text-[var(--muted-foreground)]">点击右上角按钮或图中阀门/开关，同步观察限位开关、OLED 屏幕和电脑网页的实时联动。</span>
+      </div>
+      <button id="surgeBtn" class="hidden px-2.5 py-1 rounded-md border border-[var(--error)] bg-[var(--card)] text-[var(--error)] text-xs font-medium shrink-0 hover:opacity-85">
+        ⚡ 模拟野外浪涌干扰
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let currentView = "scene";
+    let isValveOpen = false;
+    let surgeTimer = null;
+
+    const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+    const views = {
+      scene: document.getElementById("view-scene"),
+      circuit: document.getElementById("view-circuit"),
+      wave: document.getElementById("view-wave")
+    };
+
+    const toggleValveBtn = document.getElementById("toggleValveBtn");
+    const valveDot = document.getElementById("valveDot");
+    const valveBtnText = document.getElementById("valveBtnText");
+    const surgeBtn = document.getElementById("surgeBtn");
+    const surgeGroup = document.getElementById("surgeGroup");
+    const footerTitle = document.getElementById("footerTitle");
+    const footerDesc = document.getElementById("footerDesc");
+
+    function updateFooter() {
+      if (currentView === "scene") {
+        footerTitle.textContent = "图 1 · 井口实物与桌面模拟：";
+        footerDesc.textContent = isValveOpen
+          ? "当前已开阀：限位开关压合接通 → 节点 OLED 变为 VAL: ON → 网页绿灯亮起并记录 {\"valve\": 1}。"
+          : "当前已关阀：限位开关松开断开 → 节点 OLED 显示 VAL: OFF → 网页红灯警示 {\"valve\": 0}。";
+        surgeBtn.classList.add("hidden");
+      } else if (currentView === "circuit") {
+        footerTitle.textContent = "图 2 · PC817 光耦隔离电路：";
+        footerDesc.textContent = isValveOpen
+          ? "24V 回路导通点亮内部 LED → 光线穿过隔离墙使右侧导通 → STM32 PA0 被拉低到 0V（判定开阀）。"
+          : "24V 回路断开 LED 熄灭 → 右侧光敏管截止 → 上拉电阻将 PA0 拉高至 3.3V（判定关阀）。";
+        surgeBtn.classList.remove("hidden");
+      } else {
+        footerTitle.textContent = "图 3 · 机械抖动与软件消抖：";
+        footerDesc.textContent = isValveOpen
+          ? "开阀瞬间触点会弹跳 5~15ms，软件等满 20ms 确认稳定为低电平后，只上报一次开阀事件。"
+          : "关阀瞬间同样会产生弹跳毛刺，软件等满 20ms 确认稳定为高电平后，只上报一次关阀事件。";
+        surgeBtn.classList.add("hidden");
+      }
+    }
+
+    function renderValveState() {
+      // 顶部按钮
+      valveDot.style.backgroundColor = isValveOpen ? "var(--success)" : "var(--error)";
+      valveBtnText.textContent = isValveOpen ? "当前：开阀（点我关阀）" : "当前：关阀（点我开阀）";
+
+      // 视图 1 更新
+      document.getElementById("sceneValveCore").setAttribute("transform", isValveOpen ? "rotate(90 190 178)" : "rotate(0 190 178)");
+      document.getElementById("sceneValveCore").querySelector("rect").setAttribute("fill", isValveOpen ? "var(--success)" : "var(--error)");
+      document.getElementById("sceneHandwheel").setAttribute("fill", isValveOpen ? "var(--success)" : "var(--error)");
+      document.getElementById("scenePipeFlow").setAttribute("opacity", isValveOpen ? "1" : "0");
+
+      const valveTag = document.getElementById("sceneValveTag");
+      valveTag.textContent = isValveOpen ? "阀门已开启（流通）" : "阀门已关闭（截断）";
+      valveTag.setAttribute("fill", isValveOpen ? "var(--success)" : "var(--error)");
+
+      const limitContact = document.getElementById("sceneLimitContact");
+      limitContact.setAttribute("y2", isValveOpen ? "102" : "90");
+      limitContact.setAttribute("stroke", isValveOpen ? "var(--success)" : "var(--error)");
+      document.getElementById("sceneCamArm").setAttribute("y2", isValveOpen ? "96" : "102");
+
+      const contactText = document.getElementById("sceneContactText");
+      contactText.textContent = isValveOpen ? "触点闭合（24V 接通）" : "触点断开（无电流）";
+      contactText.setAttribute("fill", isValveOpen ? "var(--success)" : "var(--error)");
+
+      document.getElementById("sceneWireTop").setAttribute("stroke", isValveOpen ? "var(--warning)" : "var(--muted-foreground)");
+      document.getElementById("sceneWireBot").setAttribute("stroke", isValveOpen ? "var(--warning)" : "var(--muted-foreground)");
+
+      const oledText = document.getElementById("sceneOledText");
+      oledText.textContent = isValveOpen ? "VAL: ON" : "VAL: OFF";
+      oledText.setAttribute("fill", isValveOpen ? "var(--success)" : "var(--error)");
+
+      const deskLever = document.getElementById("sceneDeskLever");
+      deskLever.setAttribute("x2", isValveOpen ? "614" : "582");
+      deskLever.setAttribute("stroke", isValveOpen ? "var(--success)" : "var(--error)");
+
+      document.getElementById("sceneWebDot").setAttribute("fill", isValveOpen ? "var(--success)" : "var(--error)");
+      const webState = document.getElementById("sceneWebState");
+      webState.textContent = isValveOpen ? "井口主阀：已开启" : "井口主阀：已关闭";
+      webState.setAttribute("fill", isValveOpen ? "var(--success)" : "var(--error)");
+      document.getElementById("sceneWebJson").textContent = isValveOpen
+        ? '{"valve": 1, "alarm": "normal"}'
+        : '{"valve": 0, "alarm": "normal"}';
+
+      // 视图 2 更新
+      const swArm = document.getElementById("cirSwArm");
+      swArm.setAttribute("y2", isValveOpen ? "82" : "66");
+      swArm.setAttribute("stroke", isValveOpen ? "var(--success)" : "var(--error)");
+
+      ["cirWireIn", "cirWireR1", "cirWireLedTop", "cirWireLedBot"].forEach(id => {
+        const el = document.getElementById(id);
+        el.setAttribute("stroke", isValveOpen ? "var(--warning)" : "var(--muted-foreground)");
+        el.classList.toggle("anim-flow", isValveOpen);
+      });
+
+      const curLabel = document.getElementById("cirCurrentLabel");
+      curLabel.textContent = isValveOpen ? "回路导通：I ≈ 10 mA（安全点亮 LED）" : "回路断开：I = 0 mA";
+      curLabel.setAttribute("fill", isValveOpen ? "var(--warning)" : "var(--error)");
+
+      const ledTri = document.getElementById("cirLedTri");
+      ledTri.setAttribute("fill", isValveOpen ? "var(--warning)" : "var(--card)");
+      ledTri.setAttribute("stroke", isValveOpen ? "var(--warning)" : "var(--muted-foreground)");
+      document.getElementById("cirPhotons").setAttribute("opacity", isValveOpen ? "1" : "0");
+
+      const sigLine = document.getElementById("cirSigLine");
+      sigLine.setAttribute("stroke", isValveOpen ? "var(--primary)" : "var(--success)");
+
+      const mcuBadge = document.getElementById("cirMcuBadge");
+      const mcuRead = document.getElementById("cirMcuRead");
+      mcuBadge.setAttribute("stroke", isValveOpen ? "var(--success)" : "var(--error)");
+      mcuRead.textContent = isValveOpen ? "0V (0) → 开阀" : "3.3V (1) → 关阀";
+      mcuRead.setAttribute("fill", isValveOpen ? "var(--success)" : "var(--error)");
+      document.getElementById("cirLogicNote").textContent = isValveOpen
+        ? "光敏管受光导通接地 → 把 PA0 拉低到 0V（低电平有效）"
+        : "光敏管截止 → 上拉电阻把 PA0 拉高到 3.3V（低电平有效）";
+
+      // 视图 3 更新（开阀：3.3V→0V 下降沿；关阀：0V→3.3V 上升沿）
+      const rawPath = document.getElementById("waveRawPath");
+      const cleanPath = document.getElementById("waveCleanPath");
+      const confirmDot = document.getElementById("waveConfirmDot");
+      if (isValveOpen) {
+        rawPath.setAttribute("d", "M 60 54 H 176 V 112 L 188 64 L 198 112 L 210 72 L 222 112 L 234 58 L 246 112 L 258 88 L 270 112 L 286 112 H 540");
+        cleanPath.setAttribute("d", "M 60 242 H 376 V 184 H 540");
+        confirmDot.setAttribute("cy", "184");
+        document.getElementById("waveStep1").textContent = "检测到 3.3V → 0V 下降沿（疑似开阀）";
+        document.getElementById("waveStep3").textContent = '刷新 OLED + 发送 {"valve": 1}';
+      } else {
+        rawPath.setAttribute("d", "M 60 112 H 176 V 54 L 188 102 L 198 54 L 210 92 L 222 54 L 234 108 L 246 54 L 258 78 L 270 54 L 286 54 H 540");
+        cleanPath.setAttribute("d", "M 60 184 H 376 V 242 H 540");
+        confirmDot.setAttribute("cy", "242");
+        document.getElementById("waveStep1").textContent = "检测到 0V → 3.3V 上升沿（疑似关阀）";
+        document.getElementById("waveStep3").textContent = '刷新 OLED + 发送 {"valve": 0}';
+      }
+
+      updateFooter();
+    }
+
+    function switchView(viewKey) {
+      currentView = viewKey;
+      tabButtons.forEach(btn => btn.classList.toggle("active", btn.dataset.view === viewKey));
+      Object.entries(views).forEach(([k, g]) => {
+        g.style.display = k === viewKey ? "" : "none";
+      });
+      updateFooter();
+    }
+
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    const toggleValve = () => {
+      isValveOpen = !isValveOpen;
+      renderValveState();
+    };
+
+    toggleValveBtn.addEventListener("click", toggleValve);
+    document.getElementById("sceneValveClick").addEventListener("click", toggleValve);
+    document.getElementById("sceneDeskClick").addEventListener("click", toggleValve);
+
+    surgeBtn.addEventListener("click", () => {
+      if (surgeTimer) clearTimeout(surgeTimer);
+      surgeGroup.classList.remove("surge-active");
+      void surgeGroup.offsetWidth;
+      surgeGroup.classList.add("surge-active");
+      footerDesc.textContent = "⚡ 干扰脉冲被中间 PC817 隔离墙完全挡在 24V 左侧，右侧 3.3V STM32 主板纹丝不动！";
+      surgeTimer = setTimeout(() => {
+        surgeGroup.classList.remove("surge-active");
+        updateFooter();
+      }, 2100);
+    });
+
+    renderValveState();
+  </script>
+</body>
+</html>
+

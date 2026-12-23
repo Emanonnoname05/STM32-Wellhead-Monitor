@@ -1,0 +1,2370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>西南石油大学 · 油气井场多参数无线监测 SCADA 平台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23003b73'/%3E%3Cpath d='M18 6L11 26h14L18 6z' stroke='%23ffffff' stroke-width='2' fill='none'/%3E%3Cpath d='M14 17h8' stroke='%23f5b731' stroke-width='2'/%3E%3C/svg%3E">
+  <script src="/static/tailwindcss.min.js"></script>
+  <script src="/static/echarts.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      /* Fallback light tokens (for browsers without light-dark()) */
+      --bg-canvas: #eef2f6;
+      --bg-surface: #ffffff;
+      --bg-surface-muted: #f4f7fa;
+      --bg-surface-elevated: #ffffff;
+      --border-subtle: #d5dde7;
+      --border-strong: #b8c5d4;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #004b8d;
+      --accent-hover: #003366;
+      --accent-soft: #e0eef9;
+      --swpu-blue: #003b73;
+      --swpu-blue-deep: #002855;
+      --swpu-gold: #c98f0a;
+      --swpu-gold-soft: rgba(201, 143, 10, 0.14);
+      --pid-pipe-bg: #dbe4ef;
+      --pid-pipe-border: #8da0b8;
+      --ok: #059669;
+      --ok-soft: #d1fae5;
+      --ok-text: #065f46;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --warn-text: #92400e;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --danger-text: #991b1b;
+      --info: #4f46e5;
+      --info-soft: #e0e7ff;
+      --info-text: #3730a3;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+      --focus-ring: rgba(2, 132, 199, 0.35);
+      --header-bg: rgba(255, 255, 255, 0.88);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-canvas: #0b1120;
+        --bg-surface: #111827;
+        --bg-surface-muted: #1a2335;
+        --bg-surface-elevated: #1e293b;
+        --border-subtle: #263246;
+        --border-strong: #3a4a63;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-hover: #7dd3fc;
+        --accent-soft: rgba(56, 189, 248, 0.16);
+        --swpu-blue: #1e6fd9;
+        --swpu-blue-deep: #09162b;
+        --swpu-gold: #f5b731;
+        --swpu-gold-soft: rgba(245, 183, 49, 0.18);
+        --pid-pipe-bg: #1e2d45;
+        --pid-pipe-border: #425a7c;
+        --ok: #34d399;
+        --ok-soft: rgba(16, 185, 129, 0.18);
+        --ok-text: #6ee7b7;
+        --warn: #fbbf24;
+        --warn-soft: rgba(245, 158, 11, 0.18);
+        --warn-text: #fcd34d;
+        --danger: #f87171;
+        --danger-soft: rgba(239, 68, 68, 0.2);
+        --danger-text: #fca5a5;
+        --info: #818cf8;
+        --info-soft: rgba(99, 102, 241, 0.2);
+        --info-text: #a5b4fc;
+        --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.25);
+        --focus-ring: rgba(56, 189, 248, 0.4);
+        --header-bg: rgba(17, 24, 39, 0.88);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-canvas: #0b1120;
+      --bg-surface: #111827;
+      --bg-surface-muted: #1a2335;
+      --bg-surface-elevated: #1e293b;
+      --border-subtle: #263246;
+      --border-strong: #3a4a63;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --swpu-blue: #1e6fd9;
+      --swpu-blue-deep: #09162b;
+      --swpu-gold: #f5b731;
+      --swpu-gold-soft: rgba(245, 183, 49, 0.18);
+      --pid-pipe-bg: #1e2d45;
+      --pid-pipe-border: #425a7c;
+      --ok: #34d399;
+      --ok-soft: rgba(16, 185, 129, 0.18);
+      --ok-text: #6ee7b7;
+      --warn: #fbbf24;
+      --warn-soft: rgba(245, 158, 11, 0.18);
+      --warn-text: #fcd34d;
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.2);
+      --danger-text: #fca5a5;
+      --info: #818cf8;
+      --info-soft: rgba(99, 102, 241, 0.2);
+      --info-text: #a5b4fc;
+      --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.25);
+      --focus-ring: rgba(56, 189, 248, 0.4);
+      --header-bg: rgba(17, 24, 39, 0.88);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg-canvas: light-dark(#eef2f6, #0b1120);
+        --bg-surface: light-dark(#ffffff, #111827);
+        --bg-surface-muted: light-dark(#f4f7fa, #1a2335);
+        --bg-surface-elevated: light-dark(#ffffff, #1e293b);
+        --border-subtle: light-dark(#d5dde7, #263246);
+        --border-strong: light-dark(#b8c5d4, #3a4a63);
+        --text-primary: light-dark(#0f172a, #f1f5f9);
+        --text-secondary: light-dark(#475569, #cbd5e1);
+        --text-muted: light-dark(#64748b, #94a3b8);
+        --accent: light-dark(#004b8d, #38bdf8);
+        --accent-hover: light-dark(#003366, #7dd3fc);
+        --accent-soft: light-dark(#e0eef9, rgba(56, 189, 248, 0.16));
+        --swpu-blue: light-dark(#003b73, #1e6fd9);
+        --swpu-blue-deep: light-dark(#002855, #09162b);
+        --swpu-gold: light-dark(#c98f0a, #f5b731);
+        --swpu-gold-soft: light-dark(rgba(201, 143, 10, 0.14), rgba(245, 183, 49, 0.18));
+        --pid-pipe-bg: light-dark(#dbe4ef, #1e2d45);
+        --pid-pipe-border: light-dark(#8da0b8, #425a7c);
+        --ok: light-dark(#059669, #34d399);
+        --ok-soft: light-dark(#d1fae5, rgba(16, 185, 129, 0.18));
+        --ok-text: light-dark(#065f46, #6ee7b7);
+        --warn: light-dark(#d97706, #fbbf24);
+        --warn-soft: light-dark(#fef3c7, rgba(245, 158, 11, 0.18));
+        --warn-text: light-dark(#92400e, #fcd34d);
+        --danger: light-dark(#dc2626, #f87171);
+        --danger-soft: light-dark(#fee2e2, rgba(239, 68, 68, 0.2));
+        --danger-text: light-dark(#991b1b, #fca5a5);
+        --info: light-dark(#4f46e5, #818cf8);
+        --info-soft: light-dark(#e0e7ff, rgba(99, 102, 241, 0.2));
+        --info-text: light-dark(#3730a3, #a5b4fc);
+        --shadow-card: light-dark(
+          0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04),
+          0 2px 6px rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.25)
+        );
+        --focus-ring: light-dark(rgba(2, 132, 199, 0.35), rgba(56, 189, 248, 0.4));
+        --header-bg: light-dark(rgba(255, 255, 255, 0.9), rgba(17, 24, 39, 0.9));
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      background-image: radial-gradient(color-mix(in srgb, var(--swpu-blue) 12%, transparent) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text-primary);
+      font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .swpu-top-stripe {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--swpu-blue) 0%, var(--swpu-gold) 48%, var(--swpu-blue) 100%);
+    }
+
+    .swpu-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.14rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: var(--swpu-blue);
+      color: #ffffff;
+      border: 1px solid color-mix(in srgb, var(--swpu-gold) 55%, transparent);
+    }
+
+    .swpu-gold-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.14rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--swpu-gold-soft);
+      color: var(--swpu-gold);
+      border: 1px solid color-mix(in srgb, var(--swpu-gold) 45%, transparent);
+    }
+
+    .tag-chip {
+      font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.1rem 0.42rem;
+      border-radius: 4px;
+      background: var(--bg-surface-muted);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-card-pressure { border-top: 2px solid var(--accent); }
+    .kpi-card-temp { border-top: 2px solid var(--swpu-gold); }
+    .kpi-card-valve { border-top: 2px solid var(--ok); }
+    .kpi-card-flow { border-top: 2px solid #0891b2; }
+
+    @keyframes pidFlowMove {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
+    }
+    .pid-flow-anim {
+      stroke-dasharray: 10 8;
+      animation: pidFlowMove 1.15s linear infinite;
+    }
+    .pid-flow-stopped {
+      stroke-dasharray: 4 10;
+      opacity: 0.25;
+    }
+    .pid-signal-anim {
+      stroke-dasharray: 6 6;
+      animation: pidFlowMove 1.4s linear infinite;
+    }
+
+    .mono-num {
+      font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scada-header {
+      background-color: var(--header-bg);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-muted {
+      background-color: var(--bg-surface-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+    }
+
+    .text-secondary { color: var(--text-secondary); }
+    .text-muted { color: var(--text-muted); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.25rem 0.625rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.25;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-ok { background: var(--ok-soft); color: var(--ok-text); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn-text); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger-text); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
+    .badge-info { background: var(--info-soft); color: var(--info-text); border-color: color-mix(in srgb, var(--info) 30%, transparent); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+    .badge-neutral { background: var(--bg-surface-muted); color: var(--text-secondary); border-color: var(--border-subtle); }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .status-dot.pulse {
+      animation: pulse-ring 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse-ring {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+
+    /* Valve lamp */
+    .valve-lamp {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .valve-lamp.is-open {
+      background: radial-gradient(circle at 35% 35%, #6ee7b7, #059669 70%, #047857);
+      box-shadow: 0 0 0 4px var(--ok-soft), 0 0 18px rgba(16, 185, 129, 0.45);
+      border: 2px solid #a7f3d0;
+    }
+
+    .valve-lamp.is-closed {
+      background: radial-gradient(circle at 35% 35%, #fca5a5, #dc2626 70%, #991b1b);
+      box-shadow: 0 0 0 4px var(--danger-soft), 0 0 18px rgba(220, 38, 38, 0.4);
+      border: 2px solid #fecaca;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.5rem 0.875rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface-muted);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease, box-shadow 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background-color: var(--bg-surface-elevated);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    :root[data-theme="dark"] .btn-primary { color: #082f49; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .btn-primary { color: #082f49; }
+    }
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-warn {
+      background-color: var(--warn-soft);
+      border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+      color: var(--warn-text);
+    }
+    .btn-danger {
+      background-color: var(--danger-soft);
+      border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+      color: var(--danger-text);
+    }
+    .btn-ok {
+      background-color: var(--ok-soft);
+      border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+      color: var(--ok-text);
+    }
+
+    /* Accessible form inputs + :user-invalid / :user-valid + fallback */
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .field-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .field-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-subtle);
+      background-color: var(--bg-surface-muted);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+      background-color: var(--bg-surface);
+    }
+
+    .field-input:user-valid,
+    .field-input.user-valid-fallback {
+      border-color: var(--ok);
+    }
+
+    .field-input:user-invalid,
+    .field-input.user-invalid-fallback {
+      border-color: var(--danger);
+      background-color: color-mix(in srgb, var(--danger-soft) 35%, var(--bg-surface));
+    }
+
+    .field-input:user-invalid:focus,
+    .field-input.user-invalid-fallback:focus {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 30%, transparent);
+    }
+
+    .field-error {
+      display: none;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--danger-text);
+      margin-top: 0.1rem;
+    }
+
+    .field-input:user-invalid + .field-error,
+    .field-input.user-invalid-fallback + .field-error,
+    .field-error.is-visible {
+      display: flex;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Progress bar */
+    .progress-track {
+      height: 12px;
+      border-radius: 9999px;
+      background-color: var(--bg-surface-muted);
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, var(--accent), #06b6d4);
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .progress-bar.is-active {
+      background-image: linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.2) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.2) 50%,
+        rgba(255, 255, 255, 0.2) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 20px 20px;
+      animation: progress-stripe 0.8s linear infinite;
+    }
+
+    .progress-bar.is-done {
+      background: var(--ok);
+    }
+
+    .progress-bar.is-error {
+      background: var(--danger);
+    }
+
+    @keyframes progress-stripe {
+      from { background-position: 0 0; }
+      to { background-position: 20px 0; }
+    }
+
+    /* Scrollable log */
+    .event-log {
+      max-height: 196px;
+      overflow-y: auto;
+      background-color: var(--bg-surface-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.76rem;
+      line-height: 1.5;
+    }
+
+    .event-log-item {
+      padding: 0.28rem 0;
+      border-bottom: 1px dashed var(--border-subtle);
+      display: flex;
+      gap: 0.5rem;
+      align-items: flex-start;
+    }
+    .event-log-item:last-child { border-bottom: none; }
+
+    /* Modern responsive data table with container query */
+    .table-wrapper {
+      container-type: inline-size;
+      max-height: 440px;
+      overflow: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+    }
+
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    table.history-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.82rem;
+    }
+
+    table.history-table caption {
+      caption-side: top;
+      text-align: left;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background-color: var(--bg-surface-muted);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    table.history-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: var(--bg-surface-muted);
+      color: var(--text-secondary);
+      font-weight: 700;
+      text-align: left;
+      padding: 0.65rem 0.8rem;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    table.history-table tbody td {
+      padding: 0.55rem 0.8rem;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    table.history-table tbody tr:hover td {
+      background-color: color-mix(in srgb, var(--accent-soft) 35%, transparent);
+    }
+
+    table.history-table tbody tr.is-history-row td {
+      background-color: color-mix(in srgb, var(--warn-soft) 28%, transparent);
+    }
+
+    table.history-table tbody tr.is-history-row:hover td {
+      background-color: color-mix(in srgb, var(--warn-soft) 50%, transparent);
+    }
+
+    @container (width < 600px) {
+      table.history-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+
+      table.history-table,
+      table.history-table tbody,
+      table.history-table tr,
+      table.history-table td {
+        display: block;
+        width: 100%;
+      }
+
+      table.history-table tbody tr {
+        margin: 0.6rem 0;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        background-color: var(--bg-surface);
+      }
+
+      table.history-table tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.35rem 0.25rem;
+        border-bottom: 1px dashed var(--border-subtle);
+        white-space: normal;
+        text-align: right;
+      }
+
+      table.history-table tbody td:last-child {
+        border-bottom: none;
+      }
+
+      table.history-table tbody td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: var(--text-muted);
+        text-align: left;
+        margin-right: 0.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Polite live region for screen-reader form error / status announcements -->
+  <div id="sr-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Top Status Bar -->
+  <header class="scada-header sticky top-0 z-30">
+    <div class="swpu-top-stripe" aria-hidden="true"></div>
+    <div class="max-w-[1600px] mx-auto px-4 lg:px-6 py-2.5 flex flex-col gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand & SWPU Engineering Identity -->
+        <div class="flex items-center gap-3">
+          <!-- SWPU Oil & Gas Wellhead Vector Emblem -->
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background: linear-gradient(145deg, var(--swpu-blue), var(--swpu-blue-deep)); border: 1.5px solid var(--swpu-gold); box-shadow: 0 2px 10px rgba(0, 59, 115, 0.35);">
+            <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <circle cx="18" cy="18" r="15.5" stroke="#f5b731" stroke-opacity="0.45" stroke-width="1"/>
+              <!-- Derrick silhouette -->
+              <path d="M18 5L11.5 24H24.5L18 5Z" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M14.5 15H21.5M12.8 20H23.2M15.8 11L20.2 15M20.2 11L15.8 15" stroke="#f5b731" stroke-width="1.2" stroke-linecap="round"/>
+              <!-- Oil drop / energy base -->
+              <path d="M9 24.5C12.5 22.8 23.5 22.8 27 24.5" stroke="#f5b731" stroke-width="1.6" stroke-linecap="round"/>
+              <text x="18" y="30.6" text-anchor="middle" font-size="6.4" font-weight="800" fill="#ffffff" letter-spacing="0.8">SWPU</text>
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+              <span class="swpu-pill">西南石油大学 · SWPU</span>
+              <span class="swpu-gold-pill">电子信息工程 · 毕业设计测控平台</span>
+            </div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">油气井场多参数无线监测 SCADA 平台</h1>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-muted">
+              <span class="font-semibold text-secondary mono-num">井号: 川中-SWPU-01</span>
+              <span>·</span>
+              <span id="node-title" class="font-semibold text-secondary mono-num">node01 · STM32F407VET6</span>
+              <span class="hidden sm:inline">·</span>
+              <span class="hidden sm:inline">协议: MQTT 3.1.1 / Modbus-RTU</span>
+              <span>·</span>
+              <span id="ws-status-text">WebSocket 连接中…</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Badges & Theme Toggle -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="online-badge" class="badge badge-neutral">
+            <span id="online-dot" class="status-dot" style="background: var(--text-muted);"></span>
+            <span id="online-text">等待数据</span>
+          </span>
+          <span id="link-badge" class="badge badge-neutral">链路未知</span>
+          <span id="fw-badge" class="badge badge-info mono-num">v1.0.0</span>
+          <span id="cache-badge" class="badge badge-neutral mono-num">Cache: 0</span>
+          <span id="broker-badge" class="badge badge-accent">内置 Broker</span>
+          <button id="theme-toggle" type="button" class="btn py-1.5 px-2.5 text-xs" aria-label="切换浅色或深色主题" title="切换浅色/深色主题">
+            <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span id="theme-label">深色</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 72h Statistics Strip -->
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-2 border-t text-xs" style="border-color: var(--border-subtle);">
+        <span class="text-muted font-semibold">72h 稳定性统计</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-muted">总包数:</span>
+          <strong id="stat-total" class="mono-num">0</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-muted">历史补传:</span>
+          <strong id="stat-history" class="mono-num" style="color: var(--warn-text);">0</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-muted">重连次数:</span>
+          <strong id="stat-reconnect" class="mono-num">0</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-muted">告警次数:</span>
+          <strong id="stat-alarms" class="mono-num" style="color: var(--danger-text);">0</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-muted">在线率:</span>
+          <strong id="stat-uptime" class="mono-num" style="color: var(--ok-text);">100.0%</strong>
+        </div>
+        <div class="flex items-center gap-1.5 ml-auto text-muted">
+          <span>Heap:</span>
+          <span id="stat-heap" class="mono-num">-- KB</span>
+          <span>·</span>
+          <span>运行:</span>
+          <span id="stat-uptime-s" class="mono-num">--</span>
+          <span>·</span>
+          <span>更新:</span>
+          <span id="last-ts" class="mono-num">--:--:--</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1600px] mx-auto px-4 lg:px-6 py-5 space-y-5">
+    <!-- 4 Real-time KPI Cards -->
+    <section aria-label="实时核心指标" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <!-- KPI 1: Wellhead Pressure -->
+      <article class="card kpi-card-pressure p-4 flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="tag-chip">PT-101</span>
+              <p class="text-xs font-semibold text-muted tracking-wide">井口压力 · 4~20mA</p>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="kpi-pressure" class="text-3xl font-bold mono-num leading-none">--</span>
+              <span class="text-sm font-semibold text-muted">MPa</span>
+            </div>
+          </div>
+          <span id="kpi-pressure-pill" class="badge badge-neutral">待采样</span>
+        </div>
+        <div class="flex items-center justify-between text-xs pt-2 border-t" style="border-color: var(--border-subtle);">
+          <span class="text-muted">回路电流 · ≤1% FS</span>
+          <span id="kpi-pressure-ma" class="mono-num font-semibold text-secondary">-- mA</span>
+        </div>
+      </article>
+
+      <!-- KPI 2: Pipeline Temperature -->
+      <article class="card kpi-card-temp p-4 flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="tag-chip">TT-101</span>
+              <p class="text-xs font-semibold text-muted tracking-wide">管线温度 · PT100</p>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="kpi-temp" class="text-3xl font-bold mono-num leading-none">--</span>
+              <span class="text-sm font-semibold text-muted">℃</span>
+            </div>
+          </div>
+          <span id="kpi-temp-pill" class="badge badge-neutral">待采样</span>
+        </div>
+        <div class="flex items-center justify-between text-xs pt-2 border-t" style="border-color: var(--border-subtle);">
+          <span class="text-muted">测温通道</span>
+          <span class="font-semibold text-secondary">MAX31865 三线制</span>
+        </div>
+      </article>
+
+      <!-- KPI 3: Valve Status -->
+      <article class="card kpi-card-valve p-4 flex flex-col justify-between gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="tag-chip">XV-101</span>
+              <p class="text-xs font-semibold text-muted tracking-wide">阀门开关量 · DI</p>
+            </div>
+            <div class="mt-2">
+              <span id="kpi-valve-text" class="text-xl font-bold leading-tight">--</span>
+            </div>
+          </div>
+          <div id="kpi-valve-lamp" class="valve-lamp is-closed" role="img" aria-label="阀门指示灯">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"></circle>
+            </svg>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs pt-2 border-t" style="border-color: var(--border-subtle);">
+          <span class="text-muted">PC817 5000V 隔离</span>
+          <span id="kpi-valve-pill" class="badge badge-neutral">未知状态</span>
+        </div>
+      </article>
+
+      <!-- KPI 4: RS485 Flow -->
+      <article class="card kpi-card-flow p-4 flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="tag-chip">FT-101</span>
+              <p class="text-xs font-semibold text-muted tracking-wide">RS485 仪表流量</p>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="kpi-flow" class="text-3xl font-bold mono-num leading-none">--</span>
+              <span class="text-sm font-semibold text-muted">m³/h</span>
+            </div>
+          </div>
+          <span id="kpi-rs485-pill" class="badge badge-neutral">等待回应</span>
+        </div>
+        <div class="flex items-center justify-between text-xs pt-2 border-t" style="border-color: var(--border-subtle);">
+          <span class="text-muted">Modbus-RTU 9600-8N1</span>
+          <span id="kpi-rs485-status" class="font-semibold text-secondary">未知</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Wellhead P&ID Real-time Process Mimic Diagram -->
+    <section aria-label="井口采气树工艺组态图" class="card p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-sm font-bold">井口采气树工艺组态图（P&amp;ID 实时联动）</h2>
+          <span class="tag-chip">SCADA-RTU 现场总线视图</span>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-muted mono-num">川中-SWPU-01</span>
+          <span id="pid-status-pill" class="badge badge-neutral">工艺待机</span>
+        </div>
+      </div>
+      <div class="w-full overflow-x-auto">
+        <svg id="pid-svg" viewBox="0 0 1120 148" class="w-full min-w-[760px] h-auto block select-none" role="img" aria-label="油气井口采气树 P&amp;ID 实时监测工艺组态图">
+          <defs>
+            <marker id="pidArrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M1 1 L9 5 L1 9 z" fill="var(--accent)"/>
+            </marker>
+            <marker id="pidArrGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M1 1 L9 5 L1 9 z" fill="var(--swpu-gold)"/>
+            </marker>
+          </defs>
+
+          <!-- Background panel -->
+          <rect x="2" y="2" width="1116" height="144" rx="10" fill="var(--bg-surface-muted)" stroke="var(--border-subtle)" stroke-width="1.2"/>
+
+          <!-- 1. Christmas Tree / Wellhead -->
+          <g transform="translate(22,18)">
+            <rect x="18" y="68" width="54" height="34" rx="4" fill="var(--bg-surface)" stroke="var(--swpu-blue)" stroke-width="2"/>
+            <rect x="33" y="22" width="24" height="48" rx="3" fill="var(--pid-pipe-bg)" stroke="var(--pid-pipe-border)" stroke-width="1.8"/>
+            <rect x="23" y="14" width="44" height="10" rx="3" fill="var(--swpu-blue)"/>
+            <rect x="12" y="42" width="66" height="12" rx="3" fill="var(--pid-pipe-bg)" stroke="var(--pid-pipe-border)" stroke-width="1.5"/>
+            <circle cx="45" cy="48" r="6" fill="var(--swpu-gold)"/>
+            <rect x="6" y="98" width="78" height="8" rx="2" fill="var(--border-strong)"/>
+            <text x="45" y="122" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-primary)">川中-SWPU-01</text>
+          </g>
+
+          <!-- 2. Main Gas Pipeline -->
+          <rect x="96" y="66" width="688" height="22" rx="4" fill="var(--pid-pipe-bg)" stroke="var(--pid-pipe-border)" stroke-width="1.8"/>
+          <!-- Flange joints -->
+          <rect x="116" y="60" width="8" height="34" rx="2" fill="var(--bg-surface)" stroke="var(--pid-pipe-border)" stroke-width="1.4"/>
+          <rect x="758" y="60" width="8" height="34" rx="2" fill="var(--bg-surface)" stroke="var(--pid-pipe-border)" stroke-width="1.4"/>
+          <!-- Animated flow stream -->
+          <line id="pid-flow-line" x1="128" y1="77" x2="752" y2="77" stroke="var(--ok)" stroke-width="3.2" class="pid-flow-anim"/>
+
+          <!-- 3. PT-101 Pressure Transmitter -->
+          <line x1="216" y1="66" x2="216" y2="48" stroke="var(--border-strong)" stroke-width="2"/>
+          <circle id="pid-pt-ring" cx="216" cy="30" r="19" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="2.2"/>
+          <text x="216" y="27" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--text-primary)">PT</text>
+          <text x="216" y="39" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--text-muted)">101</text>
+          <rect id="pid-pt-box" x="150" y="96" width="132" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.2"/>
+          <text x="216" y="111" text-anchor="middle" font-size="10" fill="var(--text-muted)">压力 4~20mA (ADS1115)</text>
+          <text id="pid-pt-val" x="216" y="126" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" font-family="ui-monospace,Consolas,monospace">-- MPa</text>
+
+          <!-- 4. TT-101 Temperature Transmitter -->
+          <line x1="366" y1="66" x2="366" y2="48" stroke="var(--border-strong)" stroke-width="2"/>
+          <circle id="pid-tt-ring" cx="366" cy="30" r="19" fill="var(--bg-surface)" stroke="var(--swpu-gold)" stroke-width="2.2"/>
+          <text x="366" y="27" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--text-primary)">TT</text>
+          <text x="366" y="39" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--text-muted)">101</text>
+          <rect x="306" y="96" width="120" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.2"/>
+          <text x="366" y="111" text-anchor="middle" font-size="10" fill="var(--text-muted)">温度 PT100 (三线制)</text>
+          <text id="pid-tt-val" x="366" y="126" text-anchor="middle" font-size="12" font-weight="700" fill="var(--swpu-gold)" font-family="ui-monospace,Consolas,monospace">-- ℃</text>
+
+          <!-- 5. XV-101 Isolation Valve (Bowtie symbol) -->
+          <g id="pid-valve-icon">
+            <rect x="478" y="42" width="60" height="22" rx="4" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.4"/>
+            <text x="508" y="56.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--text-primary)">XV-101</text>
+            <polygon id="pid-valve-tri-l" points="482,60 508,77 482,94" fill="var(--ok)" stroke="var(--bg-surface)" stroke-width="1.6"/>
+            <polygon id="pid-valve-tri-r" points="534,60 508,77 534,94" fill="var(--ok)" stroke="var(--bg-surface)" stroke-width="1.6"/>
+            <circle cx="508" cy="77" r="4" fill="#ffffff"/>
+          </g>
+          <rect x="454" y="98" width="108" height="34" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.2"/>
+          <text x="508" y="112" text-anchor="middle" font-size="10" fill="var(--text-muted)">光耦隔离开关量 DI</text>
+          <text id="pid-valve-txt" x="508" y="126" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">OPEN 导通</text>
+
+          <!-- 6. FT-101 RS485 Flow Meter -->
+          <line x1="654" y1="66" x2="654" y2="48" stroke="var(--border-strong)" stroke-width="2"/>
+          <circle id="pid-ft-ring" cx="654" cy="30" r="19" fill="var(--bg-surface)" stroke="#0891b2" stroke-width="2.2"/>
+          <text x="654" y="27" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--text-primary)">FT</text>
+          <text x="654" y="39" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--text-muted)">101</text>
+          <rect x="590" y="96" width="128" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--border-subtle)" stroke-width="1.2"/>
+          <text x="654" y="111" text-anchor="middle" font-size="10" fill="var(--text-muted)">RS485 Modbus 流量</text>
+          <text id="pid-ft-val" x="654" y="126" text-anchor="middle" font-size="12" font-weight="700" fill="#0891b2" font-family="ui-monospace,Consolas,monospace">-- m³/h</text>
+
+          <!-- Downstream label -->
+          <text x="748" y="54" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--text-muted)">→ 集气站</text>
+
+          <!-- Dashed signal link: Pipeline instrumentation -> RTU-01 -->
+          <line x1="784" y1="77" x2="824" y2="77" stroke="var(--accent)" stroke-width="2" class="pid-signal-anim" marker-end="url(#pidArrBlue)"/>
+
+          <!-- 7. Field RTU-01 Box -->
+          <rect x="826" y="24" width="144" height="102" rx="8" fill="var(--bg-surface)" stroke="var(--swpu-blue)" stroke-width="2"/>
+          <rect x="826" y="24" width="144" height="22" rx="6" fill="var(--swpu-blue)"/>
+          <text x="898" y="39" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">RTU-01 · STM32F407</text>
+          <text x="898" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-primary)">双网主备 · 断网缓存</text>
+          <text id="pid-rtu-link" x="898" y="86" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)" font-family="ui-monospace,Consolas,monospace">ETH 主链在线</text>
+          <text id="pid-rtu-fw" x="898" y="106" text-anchor="middle" font-size="11" fill="var(--text-muted)" font-family="ui-monospace,Consolas,monospace">FW: v1.0.0 · Cache: 0</text>
+
+          <!-- Wireless MQTT link -> SCADA Cloud -->
+          <line x1="970" y1="75" x2="1008" y2="75" stroke="var(--swpu-gold)" stroke-width="2" class="pid-signal-anim" marker-end="url(#pidArrGold)"/>
+          <text x="989" y="64" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--swpu-gold)">MQTT</text>
+
+          <!-- 8. SWPU SCADA Cloud -->
+          <rect x="1010" y="34" width="94" height="82" rx="8" fill="var(--bg-surface)" stroke="var(--swpu-gold)" stroke-width="1.8"/>
+          <text x="1057" y="60" text-anchor="middle" font-size="11" font-weight="800" fill="var(--swpu-blue)">SWPU</text>
+          <text x="1057" y="78" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-primary)">SCADA</text>
+          <text x="1057" y="96" text-anchor="middle" font-size="10" fill="var(--text-muted)">监控中心</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2 Live ECharts Charts -->
+    <section aria-label="实时监测趋势图" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-sm font-bold">压力 &amp; 温度双轴动态曲线</h2>
+            <p class="text-xs text-muted">实线为实时遥测，菱形标记点表示离线恢复后的历史补传帧</p>
+          </div>
+          <span class="badge badge-warn">◆ 历史补传点</span>
+        </div>
+        <div id="chart-pt" class="w-full" style="height: 300px;" aria-label="井口压力与管线温度双轴折线图"></div>
+      </div>
+
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 class="text-sm font-bold">RS485 仪表流量实时趋势</h2>
+            <p class="text-xs text-muted">单位：m³/h · 来自 Modbus-RTU 从站寄存器实时采集</p>
+          </div>
+          <span class="badge badge-accent">面积趋势</span>
+        </div>
+        <div id="chart-flow" class="w-full" style="height: 300px;" aria-label="RS485 流量实时面积趋势图"></div>
+      </div>
+    </section>
+
+    <!-- Control Deck: Simulation + Remote Config + OTA Upload -->
+    <section aria-label="演练控制、参数配置与 OTA 升级" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Simulation Panel -->
+      <div class="card p-4 lg:col-span-4 flex flex-col gap-3">
+        <div>
+          <h2 class="text-sm font-bold">虚拟井场节点演练控制区</h2>
+          <p class="text-xs text-muted mt-0.5">直接触发后端模拟节点状态切换与防变砖 OTA 演示（API: <code class="mono-num">/api/sim</code>）</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
+          <button type="button" class="btn btn-primary" data-sim-action="toggle_valve">拨动虚拟阀门</button>
+          <button type="button" class="btn btn-warn" data-sim-action="cut_eth">模拟拔网线 (ETH→WiFi)</button>
+          <button type="button" class="btn btn-ok" data-sim-action="restore_eth">插回网线 (恢复 ETH)</button>
+          <button type="button" class="btn btn-warn" data-sim-action="offline_8s">模拟断网 8s 后自动补传</button>
+          <button type="button" class="btn btn-danger" data-sim-action="sensor_open">模拟压力断线</button>
+          <button type="button" class="btn btn-ok" data-sim-action="sensor_normal">恢复压力传感</button>
+          <button type="button" class="btn btn-primary" id="btn-ota-demo-ok">一键 OTA 升级 v1.1.0</button>
+          <button type="button" class="btn btn-danger" id="btn-ota-demo-bad">模拟坏固件 CRC 拒刷</button>
+        </div>
+
+        <div id="sim-feedback" class="card-muted p-2.5 text-xs text-secondary min-h-[42px] flex items-center gap-2">
+          <span class="status-dot" style="background: var(--accent);"></span>
+          <span id="sim-feedback-text">点击任意按钮即可下发演练指令并查看节点回执。</span>
+        </div>
+      </div>
+
+      <!-- Remote Config Form -->
+      <div class="card p-4 lg:col-span-4 flex flex-col gap-3">
+        <div>
+          <h2 class="text-sm font-bold">远程参数配置</h2>
+          <p class="text-xs text-muted mt-0.5">通过 MQTT 下发至 STM32 节点并等待 <code class="mono-num">config_ack</code> 回执</p>
+        </div>
+
+        <form id="config-form" class="space-y-3" novalidate>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- period_sec -->
+            <div class="form-field">
+              <label for="cfg-period" class="field-label">上报周期 (s)</label>
+              <span id="hint-period" class="field-hint">范围 1 ~ 60 秒，整数</span>
+              <input
+                id="cfg-period"
+                name="period_sec"
+                type="number"
+                class="field-input mono-num"
+                required
+                min="1"
+                max="60"
+                step="1"
+                value="2"
+                aria-describedby="hint-period"
+              >
+              <div id="err-period" class="field-error" role="alert">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>请输入 1~60 之间的整数秒数</span>
+              </div>
+            </div>
+
+            <!-- pressure_high_mpa -->
+            <div class="form-field">
+              <label for="cfg-pressure-high" class="field-label">高压告警阈值 (MPa)</label>
+              <span id="hint-pressure-high" class="field-hint">范围 0.2 ~ 1.6 MPa</span>
+              <input
+                id="cfg-pressure-high"
+                name="pressure_high_mpa"
+                type="number"
+                class="field-input mono-num"
+                required
+                min="0.2"
+                max="1.6"
+                step="0.05"
+                value="1.20"
+                aria-describedby="hint-pressure-high"
+              >
+              <div id="err-pressure-high" class="field-error" role="alert">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>请输入 0.2~1.6 MPa 的数值</span>
+              </div>
+            </div>
+
+            <!-- temp_high_c -->
+            <div class="form-field">
+              <label for="cfg-temp-high" class="field-label">高温告警阈值 (℃)</label>
+              <span id="hint-temp-high" class="field-hint">范围 20 ~ 200 ℃</span>
+              <input
+                id="cfg-temp-high"
+                name="temp_high_c"
+                type="number"
+                class="field-input mono-num"
+                required
+                min="20"
+                max="200"
+                step="1"
+                value="85"
+                aria-describedby="hint-temp-high"
+              >
+              <div id="err-temp-high" class="field-error" role="alert">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>请输入 20~200 ℃ 的温度值</span>
+              </div>
+            </div>
+
+            <!-- modbus_addr -->
+            <div class="form-field">
+              <label for="cfg-modbus-addr" class="field-label">Modbus 从站地址</label>
+              <span id="hint-modbus-addr" class="field-hint">范围 1 ~ 247，整数</span>
+              <input
+                id="cfg-modbus-addr"
+                name="modbus_addr"
+                type="number"
+                class="field-input mono-num"
+                required
+                min="1"
+                max="247"
+                step="1"
+                value="1"
+                aria-describedby="hint-modbus-addr"
+              >
+              <div id="err-modbus-addr" class="field-error" role="alert">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>请输入 1~247 之间的整数地址</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 pt-1">
+            <button id="btn-config-submit" type="submit" class="btn btn-primary flex-1">下发配置到节点</button>
+          </div>
+
+          <div id="config-feedback" class="card-muted p-2.5 text-xs text-secondary min-h-[42px] flex items-center gap-2">
+            <span id="config-feedback-dot" class="status-dot" style="background: var(--text-muted);"></span>
+            <span id="config-feedback-text">尚未下发配置变更。</span>
+          </div>
+        </form>
+      </div>
+
+      <!-- OTA Firmware Upload & Log -->
+      <div class="card p-4 lg:col-span-4 flex flex-col gap-3">
+        <div>
+          <h2 class="text-sm font-bold">OTA 固件上传与进度面板</h2>
+          <p class="text-xs text-muted mt-0.5">支持 <code class="mono-num">.bin</code> 固件包分片推送、CRC32 校验与防变砖回滚演示</p>
+        </div>
+
+        <form id="ota-form" class="space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="form-field">
+              <label for="ota-file" class="field-label">选择固件 (.bin)</label>
+              <span class="field-hint">仅支持二进制镜像文件</span>
+              <input id="ota-file" name="file" type="file" accept=".bin" class="field-input text-xs py-1.5">
+            </div>
+            <div class="form-field">
+              <label for="ota-version" class="field-label">目标版本号</label>
+              <span class="field-hint">例如 v1.2.0</span>
+              <input id="ota-version" name="version" type="text" class="field-input mono-num" value="v1.2.0" required>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-secondary cursor-pointer select-none">
+              <input id="ota-corrupt" type="checkbox" class="rounded accent-red-600">
+              <span>故意篡改 CRC32（演示防变砖拒刷）</span>
+            </label>
+            <button id="btn-ota-upload" type="submit" class="btn btn-primary">上传并开始 OTA</button>
+          </div>
+        </form>
+
+        <!-- Progress bar -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span id="ota-status-text" class="font-semibold text-secondary">OTA 就绪</span>
+            <span id="ota-percent-text" class="mono-num font-bold">0%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ota-progressbar">
+            <div id="ota-progress-bar" class="progress-bar"></div>
+          </div>
+        </div>
+
+        <!-- Scrollable event & receipt log -->
+        <div class="flex flex-col gap-1 flex-1 min-h-0">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-muted">事件与回执日志</span>
+            <button id="btn-clear-log" type="button" class="text-xs text-muted hover:underline bg-transparent border-0 cursor-pointer p-0">清空</button>
+          </div>
+          <div id="event-log" class="event-log mono-num" aria-live="polite" aria-label="系统事件与回执日志"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Historical & Backfilled Telemetry Table -->
+    <section aria-label="历史与离线补传数据表" class="card p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold">历史与离线补传数据明细</h2>
+          <p class="text-xs text-muted mt-0.5">展示最近 80 条遥测记录；实时 WebSocket 新数据自动置顶插入，离线补传帧以琥珀色徽章高亮</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="table-count-badge" class="badge badge-neutral mono-num">0 条记录</span>
+          <a href="/api/export/csv" download class="btn btn-primary text-xs">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            导出 CSV
+          </a>
+        </div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="history-table-caption" class="table-wrapper">
+        <table class="history-table">
+          <caption id="history-table-caption">井口节点历史与离线补传遥测记录表（左右或上下滚动查看更多）</caption>
+          <thead>
+            <tr>
+              <th scope="col">时间</th>
+              <th scope="col">来源</th>
+              <th scope="col">压力 (MPa)</th>
+              <th scope="col">电流 (mA)</th>
+              <th scope="col">温度 (℃)</th>
+              <th scope="col">阀门</th>
+              <th scope="col">485流量 (m³/h)</th>
+              <th scope="col">链路</th>
+              <th scope="col">缓存</th>
+              <th scope="col">版本</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr>
+              <td colspan="10" style="text-align:center; color: var(--text-muted); padding: 1.5rem;">正在加载历史遥测数据…</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- SWPU Academic & Engineering Footer -->
+  <footer class="max-w-[1600px] mx-auto px-4 lg:px-6 pb-6 pt-1">
+    <div class="border-t pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted" style="border-color: var(--border-subtle);">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-bold" style="color: var(--swpu-blue);">西南石油大学</span>
+        <span>·</span>
+        <span>明德笃志，博学创新</span>
+        <span style="color: var(--swpu-gold);">|</span>
+        <span class="font-semibold" style="color: var(--swpu-gold);">为祖国加油，为民族争气</span>
+      </div>
+      <div>基于 STM32 与 MQTT 的油气井场多参数无线监测节点设计 · 电子信息工程本科毕业设计</div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MAX_CHART_POINTS = 60;
+      const MAX_TABLE_ROWS = 80;
+      const MAX_LOG_ITEMS = 60;
+
+      const state = {
+        theme: null, // 'light' | 'dark' | null (follow system)
+        chartTimes: [],
+        chartPressure: [],
+        chartPressureIsHistory: [],
+        chartTemp: [],
+        chartFlow: [],
+        rows: [],
+        ws: null,
+        wsReconnectDelay: 1000,
+        wsReconnectTimer: null,
+        lastTelemetryMs: 0,
+        offlineTimer: null,
+      };
+
+      const el = {
+        srLive: document.getElementById('sr-live-region'),
+        nodeTitle: document.getElementById('node-title'),
+        wsStatusText: document.getElementById('ws-status-text'),
+        onlineBadge: document.getElementById('online-badge'),
+        onlineDot: document.getElementById('online-dot'),
+        onlineText: document.getElementById('online-text'),
+        linkBadge: document.getElementById('link-badge'),
+        fwBadge: document.getElementById('fw-badge'),
+        cacheBadge: document.getElementById('cache-badge'),
+        brokerBadge: document.getElementById('broker-badge'),
+        themeToggle: document.getElementById('theme-toggle'),
+        themeIconSun: document.getElementById('theme-icon-sun'),
+        themeIconMoon: document.getElementById('theme-icon-moon'),
+        themeLabel: document.getElementById('theme-label'),
+
+        statTotal: document.getElementById('stat-total'),
+        statHistory: document.getElementById('stat-history'),
+        statReconnect: document.getElementById('stat-reconnect'),
+        statAlarms: document.getElementById('stat-alarms'),
+        statUptime: document.getElementById('stat-uptime'),
+        statHeap: document.getElementById('stat-heap'),
+        statUptimeS: document.getElementById('stat-uptime-s'),
+        lastTs: document.getElementById('last-ts'),
+
+        kpiPressure: document.getElementById('kpi-pressure'),
+        kpiPressureMa: document.getElementById('kpi-pressure-ma'),
+        kpiPressurePill: document.getElementById('kpi-pressure-pill'),
+        kpiTemp: document.getElementById('kpi-temp'),
+        kpiTempPill: document.getElementById('kpi-temp-pill'),
+        kpiValveText: document.getElementById('kpi-valve-text'),
+        kpiValveLamp: document.getElementById('kpi-valve-lamp'),
+        kpiValvePill: document.getElementById('kpi-valve-pill'),
+        kpiFlow: document.getElementById('kpi-flow'),
+        kpiRs485Pill: document.getElementById('kpi-rs485-pill'),
+        kpiRs485Status: document.getElementById('kpi-rs485-status'),
+
+        simFeedbackText: document.getElementById('sim-feedback-text'),
+        btnOtaDemoOk: document.getElementById('btn-ota-demo-ok'),
+        btnOtaDemoBad: document.getElementById('btn-ota-demo-bad'),
+
+        configForm: document.getElementById('config-form'),
+        cfgPeriod: document.getElementById('cfg-period'),
+        cfgPressureHigh: document.getElementById('cfg-pressure-high'),
+        cfgTempHigh: document.getElementById('cfg-temp-high'),
+        cfgModbusAddr: document.getElementById('cfg-modbus-addr'),
+        configFeedbackDot: document.getElementById('config-feedback-dot'),
+        configFeedbackText: document.getElementById('config-feedback-text'),
+
+        otaForm: document.getElementById('ota-form'),
+        otaFile: document.getElementById('ota-file'),
+        otaVersion: document.getElementById('ota-version'),
+        otaCorrupt: document.getElementById('ota-corrupt'),
+        btnOtaUpload: document.getElementById('btn-ota-upload'),
+        otaStatusText: document.getElementById('ota-status-text'),
+        otaPercentText: document.getElementById('ota-percent-text'),
+        otaProgressbar: document.getElementById('ota-progressbar'),
+        otaProgressBar: document.getElementById('ota-progress-bar'),
+
+        eventLog: document.getElementById('event-log'),
+        btnClearLog: document.getElementById('btn-clear-log'),
+        historyTbody: document.getElementById('history-tbody'),
+        tableCountBadge: document.getElementById('table-count-badge'),
+
+        chartPtDom: document.getElementById('chart-pt'),
+        chartFlowDom: document.getElementById('chart-flow'),
+
+        pidStatusPill: document.getElementById('pid-status-pill'),
+        pidFlowLine: document.getElementById('pid-flow-line'),
+        pidPtRing: document.getElementById('pid-pt-ring'),
+        pidPtVal: document.getElementById('pid-pt-val'),
+        pidTtVal: document.getElementById('pid-tt-val'),
+        pidTtRing: document.getElementById('pid-tt-ring'),
+        pidValveTriL: document.getElementById('pid-valve-tri-l'),
+        pidValveTriR: document.getElementById('pid-valve-tri-r'),
+        pidValveTxt: document.getElementById('pid-valve-txt'),
+        pidFtRing: document.getElementById('pid-ft-ring'),
+        pidFtVal: document.getElementById('pid-ft-val'),
+        pidRtuLink: document.getElementById('pid-rtu-link'),
+        pidRtuFw: document.getElementById('pid-rtu-fw'),
+      };
+
+      /* ---------- Theme Handling ---------- */
+      function getEffectiveTheme() {
+        if (state.theme === 'dark' || state.theme === 'light') {
+          return state.theme;
+        }
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function applyTheme(theme, persist) {
+        state.theme = theme;
+        const root = document.documentElement;
+        if (theme === 'dark' || theme === 'light') {
+          root.setAttribute('data-theme', theme);
+          root.style.colorScheme = theme;
+          if (persist) {
+            try { localStorage.setItem('wellhead-theme', theme); } catch (_) {}
+          }
+        } else {
+          root.removeAttribute('data-theme');
+          root.style.colorScheme = 'light dark';
+        }
+        const effective = getEffectiveTheme();
+        const isDark = effective === 'dark';
+        el.themeIconSun.style.display = isDark ? 'inline' : 'none';
+        el.themeIconMoon.style.display = isDark ? 'none' : 'inline';
+        el.themeLabel.textContent = isDark ? '浅色' : '深色';
+        el.themeToggle.setAttribute('aria-label', isDark ? '切换为浅色主题' : '切换为深色主题');
+        updateChartThemes();
+      }
+
+      function initTheme() {
+        let saved = null;
+        try { saved = localStorage.getItem('wellhead-theme'); } catch (_) {}
+        applyTheme(saved === 'dark' || saved === 'light' ? saved : null, false);
+        if (window.matchMedia) {
+          const mq = window.matchMedia('(prefers-color-scheme: dark)');
+          if (mq.addEventListener) {
+            mq.addEventListener('change', function () {
+              if (!state.theme) applyTheme(null, false);
+            });
+          }
+        }
+        el.themeToggle.addEventListener('click', function () {
+          const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+          applyTheme(next, true);
+        });
+      }
+
+      /* ---------- Formatting Helpers ---------- */
+      function fmtNum(val, digits) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return '--';
+        return n.toFixed(digits);
+      }
+
+      function fmtTime(ts) {
+        if (!ts) return '--:--:--';
+        let d;
+        if (typeof ts === 'number') {
+          d = new Date(ts > 1e12 ? ts : ts * 1000);
+        } else {
+          d = new Date(ts);
+        }
+        if (Number.isNaN(d.getTime())) return String(ts);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        return hh + ':' + mm + ':' + ss;
+      }
+
+      function fmtDateTime(ts) {
+        if (!ts) return '--';
+        let d;
+        if (typeof ts === 'number') {
+          d = new Date(ts > 1e12 ? ts : ts * 1000);
+        } else {
+          d = new Date(ts);
+        }
+        if (Number.isNaN(d.getTime())) return String(ts);
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return m + '-' + day + ' ' + fmtTime(d.getTime());
+      }
+
+      function fmtDuration(sec) {
+        const s = Math.max(0, Math.floor(Number(sec) || 0));
+        if (s < 60) return s + 's';
+        const m = Math.floor(s / 60);
+        if (m < 60) return m + 'm ' + (s % 60) + 's';
+        const h = Math.floor(m / 60);
+        return h + 'h ' + (m % 60) + 'm';
+      }
+
+      function announce(msg) {
+        el.srLive.textContent = '';
+        setTimeout(function () {
+          el.srLive.textContent = msg;
+        }, 30);
+      }
+
+      function appendLog(level, text, ts) {
+        const item = document.createElement('div');
+        item.className = 'event-log-item';
+
+        const timeEl = document.createElement('span');
+        timeEl.className = 'text-muted shrink-0';
+        timeEl.textContent = '[' + fmtTime(ts || Date.now()) + ']';
+
+        const badge = document.createElement('span');
+        badge.className = 'font-bold shrink-0';
+        if (level === 'ok') {
+          badge.style.color = 'var(--ok-text)';
+          badge.textContent = 'OK';
+        } else if (level === 'warn') {
+          badge.style.color = 'var(--warn-text)';
+          badge.textContent = 'WARN';
+        } else if (level === 'err' || level === 'error') {
+          badge.style.color = 'var(--danger-text)';
+          badge.textContent = 'ERR';
+        } else {
+          badge.style.color = 'var(--accent)';
+          badge.textContent = 'INFO';
+        }
+
+        const msgEl = document.createElement('span');
+        msgEl.className = 'text-secondary break-all';
+        msgEl.textContent = text;
+
+        item.appendChild(timeEl);
+        item.appendChild(badge);
+        item.appendChild(msgEl);
+
+        el.eventLog.insertBefore(item, el.eventLog.firstChild);
+        while (el.eventLog.children.length > MAX_LOG_ITEMS) {
+          el.eventLog.removeChild(el.eventLog.lastChild);
+        }
+      }
+
+      function mapLinkInfo(link) {
+        const v = String(link || '').toUpperCase();
+        if (v.includes('ETH')) return { label: 'ETH 有线主链', short: 'ETH', cls: 'badge badge-ok' };
+        if (v.includes('WIFI')) return { label: 'WIFI 无线备链', short: 'WIFI', cls: 'badge badge-warn' };
+        if (v.includes('OFF')) return { label: 'OFFLINE 离线缓存', short: 'OFFLINE', cls: 'badge badge-danger' };
+        return { label: v || '链路未知', short: v || '--', cls: 'badge badge-neutral' };
+      }
+
+      function mapPressureFault(fault) {
+        const f = String(fault == null ? 'normal' : fault).toLowerCase();
+        if (f === 'open_circuit' || f === 'open' || f === '1' || f === 'true' || f === '断线' || f === 'broken') return { text: '断线故障', cls: 'badge badge-danger', isFault: true };
+        if (f === 'short_circuit' || f === 'short' || f === '短路') return { text: '短路故障', cls: 'badge badge-danger', isFault: true };
+        if (f === 'high' || f === 'alarm' || f === 'over') return { text: '高压告警', cls: 'badge badge-warn', isFault: false };
+        return { text: '正常', cls: 'badge badge-ok', isFault: false };
+      }
+
+      function mapTempFault(fault) {
+        const f = String(fault == null ? 'normal' : fault).toLowerCase();
+        if (f === 'rtd_open' || f === 'open' || f === '1' || f === 'true' || f === 'probe_open' || f === '开路') return { text: '探头开路', cls: 'badge badge-danger', isFault: true };
+        if (f === 'high' || f === 'alarm' || f === 'over') return { text: '高温告警', cls: 'badge badge-warn', isFault: false };
+        return { text: '正常', cls: 'badge badge-ok', isFault: false };
+      }
+
+      function isValveOpen(val) {
+        if (typeof val === 'boolean') return val;
+        if (typeof val === 'number') return val !== 0;
+        const s = String(val || '').toLowerCase();
+        return s === '1' || s === 'open' || s === 'on' || s === 'true';
+      }
+
+      /* ---------- Charts ---------- */
+      let chartPt = null;
+      let chartFlow = null;
+
+      function getChartPalette() {
+        const isDark = getEffectiveTheme() === 'dark';
+        return {
+          text: isDark ? '#cbd5e1' : '#334155',
+          muted: isDark ? '#94a3b8' : '#64748b',
+          grid: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.16)',
+          tooltipBg: isDark ? '#1e293b' : '#ffffff',
+          tooltipBorder: isDark ? '#334155' : '#cbd5e1',
+          pressure: isDark ? '#38bdf8' : '#0284c7',
+          temp: isDark ? '#fb923c' : '#ea580c',
+          historyDot: isDark ? '#fbbf24' : '#d97706',
+          flow: isDark ? '#34d399' : '#059669',
+          flowFillTop: isDark ? 'rgba(52, 211, 153, 0.36)' : 'rgba(5, 150, 105, 0.28)',
+          flowFillBot: isDark ? 'rgba(52, 211, 153, 0.02)' : 'rgba(5, 150, 105, 0.02)',
+        };
+      }
+
+      function initCharts() {
+        if (typeof echarts === 'undefined') {
+          appendLog('err', '本地 ECharts 库未加载');
+          return;
+        }
+        chartPt = echarts.init(el.chartPtDom);
+        chartFlow = echarts.init(el.chartFlowDom);
+        updateChartThemes();
+
+        if (window.ResizeObserver) {
+          const ro = new ResizeObserver(function () {
+            if (chartPt) chartPt.resize();
+            if (chartFlow) chartFlow.resize();
+          });
+          ro.observe(el.chartPtDom);
+          ro.observe(el.chartFlowDom);
+        } else {
+          window.addEventListener('resize', function () {
+            if (chartPt) chartPt.resize();
+            if (chartFlow) chartFlow.resize();
+          });
+        }
+      }
+
+      function buildPtOption() {
+        const p = getChartPalette();
+        const pressureSeriesData = state.chartPressure.map(function (val, idx) {
+          if (state.chartPressureIsHistory[idx]) {
+            return {
+              value: val,
+              symbol: 'diamond',
+              symbolSize: 10,
+              itemStyle: { color: p.historyDot, borderColor: '#ffffff', borderWidth: 1.5 },
+            };
+          }
+          return val;
+        });
+
+        return {
+          animationDuration: 280,
+          grid: { left: 48, right: 48, top: 38, bottom: 32 },
+          tooltip: {
+            trigger: 'axis',
+            backgroundColor: p.tooltipBg,
+            borderColor: p.tooltipBorder,
+            textStyle: { color: p.text, fontSize: 12 },
+            formatter: function (params) {
+              if (!params || !params.length) return '';
+              const idx = params[0].dataIndex;
+              const src = state.chartPressureIsHistory[idx] ? ' [历史补传]' : ' [实时]';
+              const lines = [params[0].axisValue + src];
+              params.forEach(function (item) {
+                const unit = item.seriesName.indexOf('压力') >= 0 ? ' MPa' : ' ℃';
+                const v = (item.value && typeof item.value === 'object') ? item.value.value : item.value;
+                lines.push(item.marker + item.seriesName + ': ' + (v != null ? v : '--') + unit);
+              });
+              return lines.join('<br>');
+            },
+          },
+          legend: {
+            top: 4,
+            textStyle: { color: p.text, fontSize: 12 },
+          },
+          xAxis: {
+            type: 'category',
+            data: state.chartTimes,
+            boundaryGap: false,
+            axisLine: { lineStyle: { color: p.grid } },
+            axisLabel: { color: p.muted, fontSize: 11 },
+          },
+          yAxis: [
+            {
+              type: 'value',
+              name: 'MPa',
+              nameTextStyle: { color: p.pressure, fontSize: 11 },
+              min: 0,
+              max: function (v) { return Math.max(1.6, Math.ceil((v.max + 0.1) * 10) / 10); },
+              splitLine: { lineStyle: { color: p.grid } },
+              axisLabel: { color: p.muted, fontSize: 11 },
+            },
+            {
+              type: 'value',
+              name: '℃',
+              nameTextStyle: { color: p.temp, fontSize: 11 },
+              splitLine: { show: false },
+              axisLabel: { color: p.muted, fontSize: 11 },
+            },
+          ],
+          series: [
+            {
+              name: '井口压力',
+              type: 'line',
+              yAxisIndex: 0,
+              smooth: true,
+              showSymbol: true,
+              symbolSize: 5,
+              lineStyle: { width: 2.5, color: p.pressure },
+              itemStyle: { color: p.pressure },
+              data: pressureSeriesData,
+            },
+            {
+              name: '管线温度',
+              type: 'line',
+              yAxisIndex: 1,
+              smooth: true,
+              showSymbol: false,
+              lineStyle: { width: 2, color: p.temp, type: 'solid' },
+              itemStyle: { color: p.temp },
+              data: state.chartTemp,
+            },
+          ],
+        };
+      }
+
+      function buildFlowOption() {
+        const p = getChartPalette();
+        return {
+          animationDuration: 280,
+          grid: { left: 48, right: 20, top: 38, bottom: 32 },
+          tooltip: {
+            trigger: 'axis',
+            backgroundColor: p.tooltipBg,
+            borderColor: p.tooltipBorder,
+            textStyle: { color: p.text, fontSize: 12 },
+            valueFormatter: function (v) { return (v != null ? v : '--') + ' m³/h'; },
+          },
+          legend: {
+            top: 4,
+            textStyle: { color: p.text, fontSize: 12 },
+          },
+          xAxis: {
+            type: 'category',
+            data: state.chartTimes,
+            boundaryGap: false,
+            axisLine: { lineStyle: { color: p.grid } },
+            axisLabel: { color: p.muted, fontSize: 11 },
+          },
+          yAxis: {
+            type: 'value',
+            name: 'm³/h',
+            nameTextStyle: { color: p.flow, fontSize: 11 },
+            min: 0,
+            splitLine: { lineStyle: { color: p.grid } },
+            axisLabel: { color: p.muted, fontSize: 11 },
+          },
+          series: [
+            {
+              name: 'RS485 流量',
+              type: 'line',
+              smooth: true,
+              showSymbol: false,
+              lineStyle: { width: 2.5, color: p.flow },
+              itemStyle: { color: p.flow },
+              areaStyle: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: p.flowFillTop },
+                  { offset: 1, color: p.flowFillBot },
+                ]),
+              },
+              data: state.chartFlow,
+            },
+          ],
+        };
+      }
+
+      function updateChartThemes() {
+        if (chartPt) chartPt.setOption(buildPtOption(), true);
+        if (chartFlow) chartFlow.setOption(buildFlowOption(), true);
+      }
+
+      function pushChartPoint(rec) {
+        state.chartTimes.push(fmtTime(rec.ts));
+        state.chartPressure.push(Number.isFinite(Number(rec.pressure_mpa)) ? Number(Number(rec.pressure_mpa).toFixed(3)) : null);
+        state.chartPressureIsHistory.push(Boolean(rec.history));
+        state.chartTemp.push(Number.isFinite(Number(rec.temp_c)) ? Number(Number(rec.temp_c).toFixed(1)) : null);
+        state.chartFlow.push(Number.isFinite(Number(rec.flow_m3h)) ? Number(Number(rec.flow_m3h).toFixed(2)) : null);
+
+        while (state.chartTimes.length > MAX_CHART_POINTS) {
+          state.chartTimes.shift();
+          state.chartPressure.shift();
+          state.chartPressureIsHistory.shift();
+          state.chartTemp.shift();
+          state.chartFlow.shift();
+        }
+        if (chartPt) chartPt.setOption(buildPtOption());
+        if (chartFlow) chartFlow.setOption(buildFlowOption());
+      }
+
+      /* ---------- UI Updaters ---------- */
+      function setOnlineState(online) {
+        if (online) {
+          el.onlineBadge.className = 'badge badge-ok';
+          el.onlineDot.style.background = 'var(--ok)';
+          el.onlineDot.classList.add('pulse');
+          el.onlineText.textContent = '节点在线';
+        } else {
+          el.onlineBadge.className = 'badge badge-danger';
+          el.onlineDot.style.background = 'var(--danger)';
+          el.onlineDot.classList.remove('pulse');
+          el.onlineText.textContent = '节点离线';
+        }
+      }
+
+      function renderTelemetry(d, isHistoryPacket) {
+        if (!d || typeof d !== 'object') return;
+        const linkInfo = mapLinkInfo(d.link);
+        const isOfflineLink = String(d.link || '').toUpperCase().includes('OFF');
+
+        if (!isHistoryPacket) {
+          state.lastTelemetryMs = Date.now();
+          setOnlineState(!isOfflineLink);
+          el.linkBadge.className = linkInfo.cls;
+          el.linkBadge.textContent = linkInfo.label;
+          if (d.node_id) {
+            el.nodeTitle.textContent = d.node_id + ' · STM32F407VET6';
+          }
+          if (d.fw_ver) el.fwBadge.textContent = d.fw_ver;
+          el.cacheBadge.textContent = 'Cache: ' + (d.cache_count != null ? d.cache_count : 0);
+          el.lastTs.textContent = fmtTime(d.ts || Date.now());
+          if (d.free_heap_kb != null) el.statHeap.textContent = fmtNum(d.free_heap_kb, 1) + ' KB';
+          if (d.uptime_s != null) el.statUptimeS.textContent = fmtDuration(d.uptime_s);
+
+          // KPI 1: Pressure
+          el.kpiPressure.textContent = fmtNum(d.pressure_mpa, 3);
+          el.kpiPressureMa.textContent = fmtNum(d.pressure_ma, 2) + ' mA';
+          const pf = mapPressureFault(d.pressure_fault);
+          el.kpiPressurePill.className = pf.cls;
+          el.kpiPressurePill.textContent = pf.text;
+
+          // KPI 2: Temp
+          el.kpiTemp.textContent = fmtNum(d.temp_c, 1);
+          const tf = mapTempFault(d.temp_fault);
+          el.kpiTempPill.className = tf.cls;
+          el.kpiTempPill.textContent = tf.text;
+
+          // KPI 3: Valve
+          const open = isValveOpen(d.valve);
+          el.kpiValveLamp.className = 'valve-lamp ' + (open ? 'is-open' : 'is-closed');
+          el.kpiValveText.textContent = open ? '已开启 (OPEN)' : '已关闭 (CLOSE)';
+          el.kpiValveText.style.color = open ? 'var(--ok-text)' : 'var(--danger-text)';
+          el.kpiValvePill.className = open ? 'badge badge-ok' : 'badge badge-danger';
+          el.kpiValvePill.textContent = open ? '流体导通' : '截断关阀';
+
+          // KPI 4: RS485 Flow
+          const ok485 = d.rs485_ok !== false && d.rs485_ok !== 0;
+          el.kpiFlow.textContent = ok485 ? fmtNum(d.flow_m3h, 2) : '--';
+          el.kpiRs485Pill.className = ok485 ? 'badge badge-ok' : 'badge badge-danger';
+          el.kpiRs485Pill.textContent = ok485 ? '通信正常' : '通信超时';
+          el.kpiRs485Status.textContent = ok485 ? 'Modbus-RTU CRC OK' : '从站无应答';
+
+          // P&ID real-time mimic sync
+          if (el.pidPtVal) {
+            el.pidPtVal.textContent = pf.isFault ? 'FAULT 断线' : fmtNum(d.pressure_mpa, 3) + ' MPa';
+            el.pidPtVal.setAttribute('fill', pf.isFault ? 'var(--danger)' : 'var(--accent)');
+            el.pidPtRing.setAttribute('stroke', pf.isFault ? 'var(--danger)' : 'var(--accent)');
+          }
+          if (el.pidTtVal) {
+            el.pidTtVal.textContent = tf.isFault ? 'ERR 开路' : fmtNum(d.temp_c, 1) + ' ℃';
+            el.pidTtVal.setAttribute('fill', tf.isFault ? 'var(--danger)' : 'var(--swpu-gold)');
+            el.pidTtRing.setAttribute('stroke', tf.isFault ? 'var(--danger)' : 'var(--swpu-gold)');
+          }
+          if (el.pidValveTriL && el.pidValveTriR && el.pidValveTxt && el.pidFlowLine) {
+            const vColor = open ? 'var(--ok)' : 'var(--danger)';
+            el.pidValveTriL.setAttribute('fill', vColor);
+            el.pidValveTriR.setAttribute('fill', vColor);
+            el.pidValveTxt.textContent = open ? 'OPEN 导通' : 'CLOSE 截断';
+            el.pidValveTxt.setAttribute('fill', vColor);
+            el.pidFlowLine.setAttribute('class', open ? 'pid-flow-anim' : 'pid-flow-stopped');
+            el.pidFlowLine.setAttribute('stroke', open ? 'var(--ok)' : 'var(--danger)');
+          }
+          if (el.pidFtVal && el.pidFtRing) {
+            el.pidFtVal.textContent = ok485 ? fmtNum(d.flow_m3h, 2) + ' m³/h' : 'TIMEOUT';
+            el.pidFtVal.setAttribute('fill', ok485 ? '#0891b2' : 'var(--danger)');
+            el.pidFtRing.setAttribute('stroke', ok485 ? '#0891b2' : 'var(--danger)');
+          }
+          if (el.pidRtuLink && el.pidRtuFw) {
+            const upLink = String(d.link || '').toUpperCase();
+            el.pidRtuLink.textContent = upLink.includes('ETH') ? 'ETH 主链在线' : upLink.includes('WIFI') ? 'WIFI 备链在线' : 'OFFLINE 写缓存';
+            el.pidRtuLink.setAttribute('fill', upLink.includes('ETH') ? 'var(--ok)' : upLink.includes('WIFI') ? 'var(--warn)' : 'var(--danger)');
+            el.pidRtuFw.textContent = 'FW: ' + (d.fw_ver || '--') + ' · Cache: ' + (d.cache_count != null ? d.cache_count : 0);
+          }
+          if (el.pidStatusPill) {
+            if (pf.isFault || tf.isFault) {
+              el.pidStatusPill.className = 'badge badge-danger';
+              el.pidStatusPill.textContent = '⚠ 仪表异常告警';
+            } else if (!open) {
+              el.pidStatusPill.className = 'badge badge-warn';
+              el.pidStatusPill.textContent = '截断关井状态';
+            } else {
+              el.pidStatusPill.className = 'badge badge-ok';
+              el.pidStatusPill.textContent = '正常采输运行中';
+            }
+          }
+        }
+
+        const row = Object.assign({}, d, { history: Boolean(isHistoryPacket || d.history) });
+        pushChartPoint(row);
+        prependTableRow(row);
+      }
+
+      function renderStats(stats) {
+        if (!stats || typeof stats !== 'object') return;
+        if (stats.total_packets != null) el.statTotal.textContent = String(stats.total_packets);
+        else if (stats.total != null) el.statTotal.textContent = String(stats.total);
+
+        if (stats.history_replayed != null) el.statHistory.textContent = String(stats.history_replayed);
+        else if (stats.history_packets != null) el.statHistory.textContent = String(stats.history_packets);
+        else if (stats.history != null) el.statHistory.textContent = String(stats.history);
+
+        if (stats.reconnects != null) el.statReconnect.textContent = String(stats.reconnects);
+        else if (stats.reconnect_count != null) el.statReconnect.textContent = String(stats.reconnect_count);
+
+        if (stats.alarms_count != null) el.statAlarms.textContent = String(stats.alarms_count);
+        else if (stats.alarms != null) el.statAlarms.textContent = String(stats.alarms);
+        else if (stats.alarm_count != null) el.statAlarms.textContent = String(stats.alarm_count);
+
+        const rate = stats.online_rate != null ? stats.online_rate : stats.availability;
+        if (rate != null) {
+          const num = Number(rate);
+          el.statUptime.textContent = Number.isFinite(num) ? (num <= 1 ? (num * 100).toFixed(1) : num.toFixed(1)) + '%' : String(rate);
+        }
+      }
+
+      function renderConfig(cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        if (cfg.period_sec != null) el.cfgPeriod.value = cfg.period_sec;
+        if (cfg.pressure_high_mpa != null) el.cfgPressureHigh.value = cfg.pressure_high_mpa;
+        if (cfg.temp_high_c != null) el.cfgTempHigh.value = cfg.temp_high_c;
+        if (cfg.modbus_addr != null) el.cfgModbusAddr.value = cfg.modbus_addr;
+      }
+
+      function buildTableRowElement(d) {
+        const tr = document.createElement('tr');
+        const isHist = Boolean(d.history);
+        if (isHist) tr.className = 'is-history-row';
+
+        function cell(label, text, cls) {
+          const td = document.createElement('td');
+          td.setAttribute('data-label', label);
+          if (cls) td.className = cls;
+          td.textContent = text;
+          return td;
+        }
+
+        tr.appendChild(cell('时间', fmtDateTime(d.ts), 'mono-num'));
+
+        const srcTd = document.createElement('td');
+        srcTd.setAttribute('data-label', '来源');
+        const srcBadge = document.createElement('span');
+        srcBadge.className = isHist ? 'badge badge-warn' : 'badge badge-ok';
+        srcBadge.textContent = isHist ? '补传' : '实时';
+        srcTd.appendChild(srcBadge);
+        tr.appendChild(srcTd);
+
+        tr.appendChild(cell('压力 (MPa)', fmtNum(d.pressure_mpa, 3), 'mono-num font-semibold'));
+        tr.appendChild(cell('电流 (mA)', fmtNum(d.pressure_ma, 2), 'mono-num'));
+        tr.appendChild(cell('温度 (℃)', fmtNum(d.temp_c, 1), 'mono-num'));
+
+        const valveOpen = isValveOpen(d.valve);
+        const valveTd = document.createElement('td');
+        valveTd.setAttribute('data-label', '阀门');
+        const valveBadge = document.createElement('span');
+        valveBadge.className = valveOpen ? 'badge badge-ok' : 'badge badge-danger';
+        valveBadge.textContent = valveOpen ? 'OPEN' : 'CLOSE';
+        valveTd.appendChild(valveBadge);
+        tr.appendChild(valveTd);
+
+        tr.appendChild(cell('485流量 (m³/h)', d.rs485_ok === false ? '超时' : fmtNum(d.flow_m3h, 2), 'mono-num'));
+
+        const linkInfo = mapLinkInfo(d.link);
+        const linkTd = document.createElement('td');
+        linkTd.setAttribute('data-label', '链路');
+        const linkBadge = document.createElement('span');
+        linkBadge.className = linkInfo.cls;
+        linkBadge.textContent = linkInfo.short;
+        linkTd.appendChild(linkBadge);
+        tr.appendChild(linkTd);
+
+        tr.appendChild(cell('缓存', String(d.cache_count != null ? d.cache_count : 0), 'mono-num'));
+        tr.appendChild(cell('版本', d.fw_ver || '--', 'mono-num'));
+
+        return tr;
+      }
+
+      function renderFullTable() {
+        el.historyTbody.textContent = '';
+        if (!state.rows.length) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.setAttribute('colspan', '10');
+          td.style.textAlign = 'center';
+          td.style.color = 'var(--text-muted)';
+          td.style.padding = '1.5rem';
+          td.textContent = '暂无遥测历史数据';
+          tr.appendChild(td);
+          el.historyTbody.appendChild(tr);
+        } else {
+          const frag = document.createDocumentFragment();
+          state.rows.forEach(function (r) {
+            frag.appendChild(buildTableRowElement(r));
+          });
+          el.historyTbody.appendChild(frag);
+        }
+        el.tableCountBadge.textContent = state.rows.length + ' 条记录';
+      }
+
+      function prependTableRow(rec) {
+        if (state.rows.length === 0) {
+          el.historyTbody.textContent = '';
+        }
+        state.rows.unshift(rec);
+        if (el.historyTbody.firstChild) {
+          el.historyTbody.insertBefore(buildTableRowElement(rec), el.historyTbody.firstChild);
+        } else {
+          el.historyTbody.appendChild(buildTableRowElement(rec));
+        }
+        while (state.rows.length > MAX_TABLE_ROWS) {
+          state.rows.pop();
+        }
+        while (el.historyTbody.children.length > MAX_TABLE_ROWS) {
+          el.historyTbody.removeChild(el.historyTbody.lastChild);
+        }
+        el.tableCountBadge.textContent = state.rows.length + ' 条记录';
+      }
+
+      function setOtaProgress(percent, statusMsg, mode) {
+        const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+        el.otaProgressBar.style.width = pct + '%';
+        el.otaPercentText.textContent = pct + '%';
+        el.otaProgressbar.setAttribute('aria-valuenow', String(pct));
+        el.otaProgressBar.className = 'progress-bar';
+        if (mode === 'active') el.otaProgressBar.classList.add('is-active');
+        if (mode === 'done') el.otaProgressBar.classList.add('is-done');
+        if (mode === 'error') el.otaProgressBar.classList.add('is-error');
+        if (statusMsg) {
+          el.otaStatusText.textContent = statusMsg;
+          el.otaStatusText.style.color = mode === 'error'
+            ? 'var(--danger-text)'
+            : mode === 'done'
+              ? 'var(--ok-text)'
+              : 'var(--text-secondary)';
+        }
+      }
+
+      function handleAck(ack) {
+        if (!ack || typeof ack !== 'object') return;
+        const type = String(ack.type || '').toLowerCase();
+        const msg = ack.message || ack.status || type;
+
+        if (type === 'config_ack') {
+          const ok = String(ack.status || '').toLowerCase() !== 'error' && String(ack.status || '').toLowerCase() !== 'fail';
+          el.configFeedbackDot.style.background = ok ? 'var(--ok)' : 'var(--danger)';
+          el.configFeedbackText.textContent = '节点回执: ' + msg;
+          appendLog(ok ? 'ok' : 'err', '[CONFIG ACK] ' + msg);
+          announce('配置回执: ' + msg);
+        } else if (type === 'ota_progress') {
+          setOtaProgress(ack.ota_progress, msg || '固件分片下发中…', 'active');
+        } else if (type === 'ota_done') {
+          setOtaProgress(100, msg || 'OTA 升级成功并已切换版本', 'done');
+          if (ack.fw_ver) el.fwBadge.textContent = ack.fw_ver;
+          appendLog('ok', '[OTA DONE] ' + msg + (ack.fw_ver ? ' (' + ack.fw_ver + ')' : ''));
+          announce('OTA 升级完成: ' + (ack.fw_ver || ''));
+        } else if (type === 'ota_error') {
+          setOtaProgress(ack.ota_progress || 0, msg || 'CRC 校验失败，已拒刷回滚', 'error');
+          appendLog('err', '[OTA REJECT] ' + msg);
+          announce('OTA 错误: ' + msg);
+        } else if (type === 'sim_ack') {
+          el.simFeedbackText.textContent = msg;
+          appendLog('info', '[SIM ACK] ' + msg);
+        } else {
+          appendLog('info', '[ACK:' + type + '] ' + msg);
+        }
+      }
+
+      /* ---------- Form Validation (:user-invalid + fallback + aria sync) ---------- */
+      const configInputs = [
+        { input: el.cfgPeriod, hintId: 'hint-period', errId: 'err-period' },
+        { input: el.cfgPressureHigh, hintId: 'hint-pressure-high', errId: 'err-pressure-high' },
+        { input: el.cfgTempHigh, hintId: 'hint-temp-high', errId: 'err-temp-high' },
+        { input: el.cfgModbusAddr, hintId: 'hint-modbus-addr', errId: 'err-modbus-addr' },
+      ];
+
+      function syncFieldValidity(field, forceShow) {
+        const input = field.input;
+        const errEl = document.getElementById(field.errId);
+        const valid = input.checkValidity();
+
+        if (!valid && (forceShow || input.dataset.touched === 'true')) {
+          input.classList.add('user-invalid-fallback');
+          input.classList.remove('user-valid-fallback');
+          input.setAttribute('aria-invalid', 'true');
+          input.setAttribute('aria-describedby', field.hintId + ' ' + field.errId);
+          errEl.classList.add('is-visible');
+          return false;
+        } else if (valid) {
+          input.classList.remove('user-invalid-fallback');
+          if (input.dataset.touched === 'true') {
+            input.classList.add('user-valid-fallback');
+          }
+          input.removeAttribute('aria-invalid');
+          input.setAttribute('aria-describedby', field.hintId);
+          errEl.classList.remove('is-visible');
+          return true;
+        }
+        return valid;
+      }
+
+      function initConfigForm() {
+        configInputs.forEach(function (field) {
+          field.input.addEventListener('blur', function () {
+            field.input.dataset.touched = 'true';
+            syncFieldValidity(field, true);
+          });
+          field.input.addEventListener('input', function () {
+            if (field.input.dataset.touched === 'true') {
+              syncFieldValidity(field, true);
+            }
+          });
+        });
+
+        el.configForm.addEventListener('submit', async function (ev) {
+          ev.preventDefault();
+          let firstInvalid = null;
+          let invalidCount = 0;
+
+          configInputs.forEach(function (field) {
+            field.input.dataset.touched = 'true';
+            const ok = syncFieldValidity(field, true);
+            if (!ok) {
+              invalidCount++;
+              if (!firstInvalid) firstInvalid = field.input;
+            }
+          });
+
+          if (invalidCount > 0) {
+            const errMsg = '配置参数有 ' + invalidCount + ' 项超出允许范围，请修正后重试。';
+            el.configFeedbackDot.style.background = 'var(--danger)';
+            el.configFeedbackText.textContent = errMsg;
+            announce(errMsg);
+            firstInvalid.focus();
+            return;
+          }
+
+          const payload = {
+            period_sec: Number(el.cfgPeriod.value),
+            pressure_high_mpa: Number(el.cfgPressureHigh.value),
+            temp_high_c: Number(el.cfgTempHigh.value),
+            modbus_addr: Number(el.cfgModbusAddr.value),
+          };
+
+          el.configFeedbackDot.style.background = 'var(--accent)';
+          el.configFeedbackText.textContent = '正在下发配置…';
+
+          try {
+            const res = await fetch('/api/config', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            const data = await res.json().catch(function () { return {}; });
+            if (!res.ok) {
+              throw new Error(data.detail || data.message || ('HTTP ' + res.status));
+            }
+            const msg = data.message || '配置已下发，等待节点回执';
+            el.configFeedbackDot.style.background = 'var(--ok)';
+            el.configFeedbackText.textContent = msg;
+            appendLog('info', '已下发远程配置: period=' + payload.period_sec + 's, P_hi=' + payload.pressure_high_mpa + 'MPa, T_hi=' + payload.temp_high_c + '℃, addr=' + payload.modbus_addr);
+            announce(msg);
+          } catch (err) {
+            const msg = '下发失败: ' + err.message;
+            el.configFeedbackDot.style.background = 'var(--danger)';
+            el.configFeedbackText.textContent = msg;
+            appendLog('err', msg);
+            announce(msg);
+          }
+        });
+      }
+
+      /* ---------- Simulation & OTA Handlers ---------- */
+      async function sendSimAction(action) {
+        el.simFeedbackText.textContent = '正在发送演练指令: ' + action + ' …';
+        try {
+          const res = await fetch('/api/sim', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: action }),
+          });
+          const data = await res.json().catch(function () { return {}; });
+          if (!res.ok) {
+            throw new Error(data.detail || data.message || ('HTTP ' + res.status));
+          }
+          const msg = data.message || ('演练指令已执行: ' + action);
+          el.simFeedbackText.textContent = msg;
+          appendLog('info', '[SIM] ' + msg);
+        } catch (err) {
+          const msg = '演练指令失败: ' + err.message;
+          el.simFeedbackText.textContent = msg;
+          appendLog('err', msg);
+        }
+      }
+
+      async function triggerOtaDemo(corrupt) {
+        setOtaProgress(0, corrupt ? '正在下发篡改 CRC 坏固件演示…' : '正在启动演示 OTA 升级 v1.1.0…', 'active');
+        try {
+          const res = await fetch('/api/ota/demo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ corrupt: Boolean(corrupt) }),
+          });
+          const data = await res.json().catch(function () { return {}; });
+          if (!res.ok) {
+            throw new Error(data.detail || data.message || ('HTTP ' + res.status));
+          }
+          const msg = data.message || (corrupt ? '坏固件演练已启动' : '演示 OTA 已启动');
+          el.simFeedbackText.textContent = msg;
+          appendLog(corrupt ? 'warn' : 'info', '[OTA DEMO] ' + msg);
+        } catch (err) {
+          setOtaProgress(0, '启动演示 OTA 失败: ' + err.message, 'error');
+          appendLog('err', '演示 OTA 失败: ' + err.message);
+        }
+      }
+
+      function initSimAndOta() {
+        document.querySelectorAll('[data-sim-action]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            sendSimAction(btn.getAttribute('data-sim-action'));
+          });
+        });
+        el.btnOtaDemoOk.addEventListener('click', function () { triggerOtaDemo(false); });
+        el.btnOtaDemoBad.addEventListener('click', function () { triggerOtaDemo(true); });
+
+        el.otaForm.addEventListener('submit', async function (ev) {
+          ev.preventDefault();
+          const file = el.otaFile.files && el.otaFile.files[0];
+          const version = el.otaVersion.value.trim() || 'v1.2.0';
+          const corrupt = el.otaCorrupt.checked;
+
+          if (!file) {
+            setOtaProgress(0, '请先选择一个 .bin 固件文件', 'error');
+            el.otaFile.focus();
+            announce('请先选择一个 bin 固件文件');
+            return;
+          }
+
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('version', version);
+          fd.append('corrupt', corrupt ? 'true' : 'false');
+
+          el.btnOtaUpload.disabled = true;
+          setOtaProgress(5, '正在上传 ' + file.name + ' (' + version + ') …', 'active');
+
+          try {
+            const res = await fetch('/api/ota/upload', { method: 'POST', body: fd });
+            const data = await res.json().catch(function () { return {}; });
+            if (!res.ok) {
+              throw new Error(data.detail || data.message || ('HTTP ' + res.status));
+            }
+            const msg = data.message || ('已接收固件 ' + file.name + '，等待分片下发');
+            setOtaProgress(15, msg, 'active');
+            appendLog('info', '[OTA UPLOAD] ' + msg);
+          } catch (err) {
+            setOtaProgress(0, '上传失败: ' + err.message, 'error');
+            appendLog('err', 'OTA 上传失败: ' + err.message);
+          } finally {
+            el.btnOtaUpload.disabled = false;
+          }
+        });
+
+        el.btnClearLog.addEventListener('click', function () {
+          el.eventLog.textContent = '';
+        });
+      }
+
+      /* ---------- Initial Fetch & WebSocket ---------- */
+      async function fetchInitialData() {
+        try {
+          const [statusRes, histRes] = await Promise.all([
+            fetch('/api/status'),
+            fetch('/api/history?limit=80'),
+          ]);
+
+          if (statusRes.ok) {
+            const st = await statusRes.json();
+            if (st.broker_mode || st.mqtt_mode || st.broker) {
+              const bm = String(st.broker_mode || st.mqtt_mode || st.broker);
+              el.brokerBadge.textContent = bm.toLowerCase().includes('mosq') || bm.includes('外部') ? '外部 Mosquitto' : '内置 Broker';
+            }
+            if (st.node_id) el.nodeTitle.textContent = st.node_id + ' · STM32F407VET6';
+            if (st.stats || st.stats_72h) renderStats(st.stats || st.stats_72h);
+            else renderStats(st);
+            if (st.config) renderConfig(st.config);
+            if (st.online != null) setOnlineState(Boolean(st.online));
+            const latest = st.latest || st.telemetry;
+            if (latest) {
+              renderTelemetry(latest, false);
+            }
+          }
+
+          if (histRes.ok) {
+            const histJson = await histRes.json();
+            const list = Array.isArray(histJson)
+              ? histJson
+              : (histJson.items || histJson.data || histJson.rows || []);
+
+            if (Array.isArray(list) && list.length) {
+              // Normalize: assume API returns newest-first or oldest-first
+              const t0 = new Date(list[0].ts || 0).getTime();
+              const tLast = new Date(list[list.length - 1].ts || 0).getTime();
+              const newestFirst = t0 >= tLast ? list.slice() : list.slice().reverse();
+
+              state.rows = newestFirst.slice(0, MAX_TABLE_ROWS);
+              renderFullTable();
+
+              // Build charts chronologically (oldest -> newest)
+              const chrono = newestFirst.slice(0, MAX_CHART_POINTS).reverse();
+              state.chartTimes = [];
+              state.chartPressure = [];
+              state.chartPressureIsHistory = [];
+              state.chartTemp = [];
+              state.chartFlow = [];
+              chrono.forEach(function (rec) {
+                state.chartTimes.push(fmtTime(rec.ts));
+                state.chartPressure.push(Number.isFinite(Number(rec.pressure_mpa)) ? Number(Number(rec.pressure_mpa).toFixed(3)) : null);
+                state.chartPressureIsHistory.push(Boolean(rec.history));
+                state.chartTemp.push(Number.isFinite(Number(rec.temp_c)) ? Number(Number(rec.temp_c).toFixed(1)) : null);
+                state.chartFlow.push(Number.isFinite(Number(rec.flow_m3h)) ? Number(Number(rec.flow_m3h).toFixed(2)) : null);
+              });
+              updateChartThemes();
+              appendLog('ok', '已加载历史遥测记录 ' + state.rows.length + ' 条');
+            } else {
+              renderFullTable();
+            }
+          }
+        } catch (err) {
+          appendLog('warn', '初始化拉取失败: ' + err.message);
+        }
+      }
+
+      function scheduleReconnect() {
+        if (state.wsReconnectTimer) return;
+        const delay = state.wsReconnectDelay;
+        state.wsReconnectTimer = setTimeout(function () {
+          state.wsReconnectTimer = null;
+          connectWebSocket();
+        }, delay);
+        state.wsReconnectDelay = Math.min(5000, Math.round(state.wsReconnectDelay * 1.5));
+      }
+
+      function connectWebSocket() {
+        const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        const url = proto + '://' + location.host + '/ws';
+        try {
+          const ws = new WebSocket(url);
+          state.ws = ws;
+
+          ws.addEventListener('open', function () {
+            state.wsReconnectDelay = 1000;
+            el.wsStatusText.textContent = 'WebSocket 已连接';
+            appendLog('ok', '实时数据通道已建立 (' + url + ')');
+          });
+
+          ws.addEventListener('message', function (ev) {
+            let msg;
+            try {
+              msg = JSON.parse(ev.data);
+            } catch (_) {
+              return;
+            }
+            const kind = msg.kind;
+            const payload = msg.payload;
+
+            if (kind === 'telemetry') {
+              renderTelemetry(payload, false);
+              if (msg.stats) renderStats(msg.stats);
+            } else if (kind === 'history') {
+              renderTelemetry(payload, true);
+              if (msg.stats) renderStats(msg.stats);
+              appendLog('warn', '[补传] 收到离线缓存补传帧 P=' + fmtNum(payload && payload.pressure_mpa, 3) + 'MPa');
+            } else if (kind === 'ack') {
+              handleAck(payload);
+            } else if (kind === 'config') {
+              renderConfig(payload);
+              appendLog('info', '[CONFIG] 当前节点配置已同步');
+            } else if (kind === 'event') {
+              const text = (payload && (payload.message || payload.text)) || (typeof payload === 'string' ? payload : JSON.stringify(payload));
+              const level = (payload && payload.level) || 'info';
+              appendLog(level, text, payload && payload.ts);
+              if (payload && payload.stats) renderStats(payload.stats);
+              if (payload && payload.broker_mode) {
+                el.brokerBadge.textContent = String(payload.broker_mode).toLowerCase().includes('mosq') ? '外部 Mosquitto' : '内置 Broker';
+              }
+            }
+          });
+
+          ws.addEventListener('close', function () {
+            el.wsStatusText.textContent = 'WebSocket 已断开，重连中…';
+            scheduleReconnect();
+          });
+
+          ws.addEventListener('error', function () {
+            el.wsStatusText.textContent = 'WebSocket 连接异常';
+          });
+        } catch (err) {
+          el.wsStatusText.textContent = 'WebSocket 初始化失败';
+          scheduleReconnect();
+        }
+      }
+
+      /* Periodic offline check if no telemetry arrives for > 15s */
+      function startWatchdog() {
+        state.offlineTimer = setInterval(function () {
+          if (state.lastTelemetryMs > 0 && Date.now() - state.lastTelemetryMs > 15000) {
+            setOnlineState(false);
+          }
+        }, 5000);
+      }
+
+      /* ---------- Boot ---------- */
+      initTheme();
+      initCharts();
+      initConfigForm();
+      initSimAndOta();
+      fetchInitialData();
+      connectWebSocket();
+      startWatchdog();
+    })();
+  </script>
+</body>
+</html>
