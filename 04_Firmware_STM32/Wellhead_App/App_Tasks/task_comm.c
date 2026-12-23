@@ -137,6 +137,10 @@ static void comm_handle_ota_cmd(const char *payload)
             ota_cmd.version, (unsigned long)ota_cmd.size, ota_cmd.url);
     comm_ota_status_cb("ota_progress", ota_cmd.cmd_id, "downloading", "accepted", 0);
 
+    /* OTA 下载器将独占 NetMgr TCP 连接执行 HTTP Range 请求，必须先退出 MQTT 会话状态避免混发二进制包 */
+    s_mqtt_connected = false;
+    NetMgr_Close();
+
     if (!OTA_Execute(&ota_cmd, comm_ota_status_cb)) {
         App_Log("[COMM] OTA failed or rejected\r\n");
     }

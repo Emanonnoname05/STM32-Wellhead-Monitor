@@ -74,7 +74,7 @@ function Invoke-ProjectBuild {
     try {
         if ($Clean) {
             Write-Host "Cleaning $ProjectName..."
-            & make clean
+            & make clean | Out-Host
             if ($LASTEXITCODE -ne 0) {
                 throw "make clean failed for $ProjectName (exit $LASTEXITCODE)"
             }

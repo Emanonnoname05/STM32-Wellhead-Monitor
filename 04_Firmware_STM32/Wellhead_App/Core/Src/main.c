@@ -6,6 +6,17 @@
 #include "app_types.h"
 #include "board_init.h"
 
+/* ---------------- BSP Drivers ---------------- */
+#include "bsp_w25q64.h"
+#include "bsp_ads1115.h"
+#include "bsp_max31865.h"
+#include "bsp_valve.h"
+#include "bsp_rs485_modbus.h"
+#include "bsp_ds3231.h"
+#include "bsp_oled.h"
+#include "bsp_w5500.h"
+#include "bsp_esp32c3.h"
+
 /* ---------------- Middleware & Task external entry declarations ---------------- */
 extern void SysConfig_Init(void);
 extern void RingCache_Init(void);
@@ -63,9 +74,33 @@ int main(void)
         Error_Handler();
     }
 
-    /* 初始化掉电参数与断网环形缓存 (内部直接访问 W25Q64，此时调度器尚未启动) */
+    /* 先初始化外部 Flash (W25Q64)，必须早于 SysConfig_Init / RingCache_Init */
+    bool w25q_ok = BSP_W25Q64_Init();
+    App_Log("[BSP] W25Q64   : %s (ID=0x%06lX)\r\n",
+            w25q_ok ? "OK" : "ABSENT/ERR", (unsigned long)BSP_W25Q64_ReadID());
+
+    /* 初始化掉电参数与断网环形缓存 (此时调度器尚未启动，内部直接访问 W25Q64) */
     SysConfig_Init();
     RingCache_Init();
+
+    /* 初始化其余 8 个板级外设驱动 (台架缺件时非致命，仅打印告警) */
+    bool ads_ok = BSP_ADS1115_Init();
+    bool max_ok = BSP_MAX31865_Init();
+    BSP_Valve_Init();
+    BSP_RS485_Init();
+    bool rtc_ok = BSP_DS3231_Init();
+    bool oled_ok = BSP_OLED_Init();
+    bool w5500_ok = BSP_W5500_Init();
+    BSP_ESP32_Init();
+
+    App_Log("[BSP] ADS1115  : %s\r\n", ads_ok   ? "OK" : "ABSENT/ERR");
+    App_Log("[BSP] MAX31865 : %s\r\n", max_ok   ? "OK" : "ABSENT/ERR");
+    App_Log("[BSP] Valve DI : OK\r\n");
+    App_Log("[BSP] RS485    : OK (IRQ enabled)\r\n");
+    App_Log("[BSP] DS3231   : %s\r\n", rtc_ok   ? "OK" : "ABSENT (fallback clock)");
+    App_Log("[BSP] OLED     : %s\r\n", oled_ok  ? "OK" : "ABSENT/ERR");
+    App_Log("[BSP] W5500    : %s\r\n", w5500_ok ? "OK" : "ABSENT/ERR");
+    App_Log("[BSP] ESP32-C3 : OK (IRQ enabled)\r\n");
 
     /* 启动 4 个核心 FreeRTOS 任务 */
     Task_Sensor_Start();

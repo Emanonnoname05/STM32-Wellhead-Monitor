@@ -267,6 +267,14 @@ static void jump_to_app(void)
         return;
     }
 
+    /* Validate Reset_Handler points into App Flash range with Thumb bit set */
+    if ((app_rst & 1U) == 0U ||
+        app_rst < INT_FLASH_APP_ADDR ||
+        app_rst >= INT_FLASH_END_ADDR) {
+        boot_log_u32("[BOOT] Invalid App Reset_Handler: ", app_rst, "\r\n");
+        return;
+    }
+
     Boot_Log("[BOOT] Jumping to App @ 0x08008000...\r\n");
     HAL_Delay(5); /* Wait for UART TX shift register to drain */
 

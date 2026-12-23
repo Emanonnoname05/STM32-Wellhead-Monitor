@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STM32 油气井场监测节点 — 整机硬件原理图与 4 层 PCB 布局交互蓝图</title>
+  <script src="../02_Visual_Diagrams/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f4f6fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #edf1f7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --pcb-board: #0f4c35;
+      --pcb-border: #1e7a55;
+      --pcb-silk: #e2f5ec;
+    }
+    html.dark {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --pcb-board: #0b3d2b;
+      --pcb-border: #1f8a60;
+      --pcb-silk: #d1fae5;
+    }
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+    .subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+    .mod-card {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      cursor: pointer;
+    }
+    .mod-card:hover {
+      transform: translateY(-2px);
+    }
+    .mod-card.active {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+    .pcb-zone {
+      cursor: pointer;
+      transition: filter 0.15s ease, stroke-width 0.15s ease;
+    }
+    .pcb-zone:hover {
+      filter: brightness(1.16);
+    }
+    .pcb-zone.active {
+      stroke: #fde047 !important;
+      stroke-width: 2.4 !important;
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 9999px;
+    }
+    code, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .tab-btn.active {
+      background-color: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-4 py-5 space-y-4">
+    <!-- 顶部标题栏 -->
+    <header class="card rounded-xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg md:text-xl font-bold tracking-tight">油气井场多参数无线监测节点 — 硬件原理图与 4 层 PCB 布局蓝图</h1>
+          <span class="badge-pill bg-emerald-600/20 text-emerald-400 border border-emerald-500/40">Rev 1.0 · 100×80mm</span>
+          <span class="badge-pill bg-sky-600/20 text-sky-400 border border-sky-500/40">单面 SMT + 零冲突引脚</span>
+        </div>
+        <p class="text-xs mt-1" style="color: var(--text-muted);">
+          主控 <span class="mono">STM32F407VET6 (LQFP100)</span> · 严格对齐 <span class="mono">main.h</span> 与毕设总规划 · 100% 离线可双击打开
+        </p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="tab-sch" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-500/40 transition" onclick="switchTab('sch')">
+          1. 11 模块原理图网表
+        </button>
+        <button id="tab-pcb" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-500/40 transition" onclick="switchTab('pcb')">
+          2. 100×80mm 4层 PCB 布局
+        </button>
+        <button id="theme-toggle" class="px-3 py-1.5 rounded-lg text-xs font-semibold subtle hover:opacity-90 transition" onclick="toggleTheme()">
+          ☀ 浅色
+        </button>
+      </div>
+    </header>
+
+    <!-- TAB 1: 11 模块原理图网表蓝图 -->
+    <section id="view-sch" class="space-y-4">
+      <!-- 电源轨快速过滤条 -->
+      <div class="card rounded-xl p-3 flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-semibold mr-1" style="color: var(--text-muted);">电源轨 / 总线筛选：</span>
+        <button class="filter-btn px-2.5 py-1 rounded-md border border-sky-500/40 bg-sky-500/20 text-sky-400 font-semibold" onclick="filterRail('ALL', this)">全部 (11)</button>
+        <button class="filter-btn px-2.5 py-1 rounded-md border border-slate-500/30" onclick="filterRail('+24V_PROT', this)">+24V_PROT</button>
+        <button class="filter-btn px-2.5 py-1 rounded-md border border-slate-500/30" onclick="filterRail('+3V3_SYS', this)">+3V3_SYS</button>
+        <button class="filter-btn px-2.5 py-1 rounded-md border border-slate-500/30" onclick="filterRail('+3V3_ANA', this)">+3V3_ANA</button>
+        <button class="filter-btn px-2.5 py-1 rounded-md border border-slate-500/30" onclick="filterRail('+3V3_WIFI', this)">+3V3_WIFI</button>
+        <button class="filter-btn px-2.5 py-1 rounded-md border border-slate-500/30" onclick="filterRail('SPI', this)">SPI 1/2/3</button>
+        <button class="filter-btn px-2.5 py-1 rounded-md border border-slate-500/30" onclick="filterRail('I2C', this)">I2C 1/2</button>
+        <button class="filter-btn px-2.5 py-1 rounded-md border border-slate-500/30" onclick="filterRail('UART', this)">USART 1/2/3</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- 左侧 11 模块卡片网格 -->
+        <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3" id="module-grid"></div>
+
+        <!-- 右侧详情面板 -->
+        <aside class="lg:col-span-4">
+          <div class="card rounded-xl p-4 sticky top-4 space-y-3" id="module-detail">
+            <!-- JS 填充 -->
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: 100×80mm 4 层 PCB 顶层布局蓝图 -->
+    <section id="view-pcb" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- 左侧 SVG 4 层板俯视图 -->
+        <div class="lg:col-span-8 card rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="font-semibold">PCB 顶层 (Top Layer) 布局蓝图 · 比例 100mm × 80mm（含 M3 安装孔）</div>
+            <div class="flex flex-wrap gap-2 text-[11px]">
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block bg-amber-500"></i>电源/大电流</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block bg-cyan-500"></i>精密模拟 AGND</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block bg-violet-500"></i>主控/存储</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block bg-emerald-500"></i>通信链路</span>
+              <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm inline-block bg-rose-500"></i>禁布/隔离区</span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <svg id="pcb-svg" viewBox="0 0 560 450" class="w-full max-w-[680px] mx-auto block select-none">
+              <defs>
+                <!-- 天线净空斜纹 -->
+                <pattern id="keepout-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <line x1="0" y1="0" x2="0" y2="8" stroke="#f43f5e" stroke-width="2.2" />
+                </pattern>
+                <!-- 光耦隔离斜纹 -->
+                <pattern id="iso-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#fb923c" stroke-width="1.6" />
+                </pattern>
+              </defs>
+
+              <!-- 外尺寸标注 -->
+              <line x1="30" y1="20" x2="530" y2="20" stroke="#94a3b8" stroke-width="1" />
+              <line x1="30" y1="14" x2="30" y2="26" stroke="#94a3b8" stroke-width="1" />
+              <line x1="530" y1="14" x2="530" y2="26" stroke="#94a3b8" stroke-width="1" />
+              <text x="280" y="15" text-anchor="middle" fill="#94a3b8" font-size="11" class="mono">100.0 mm</text>
+
+              <line x1="16" y1="30" x2="16" y2="430" stroke="#94a3b8" stroke-width="1" />
+              <line x1="10" y1="30" x2="22" y2="30" stroke="#94a3b8" stroke-width="1" />
+              <line x1="10" y1="430" x2="22" y2="430" stroke="#94a3b8" stroke-width="1" />
+              <text x="12" y="230" text-anchor="middle" fill="#94a3b8" font-size="11" transform="rotate(-90 12 230)" class="mono">80.0 mm</text>
+
+              <!-- 主 PCB 板框 (30,30) -> (530,430) 对应 1mm = 5px -->
+              <rect x="30" y="30" width="500" height="400" rx="10" fill="var(--pcb-board)" stroke="var(--pcb-border)" stroke-width="3" />
+
+              <!-- 4 个 M3 安装孔 (距边 4.5mm = 22.5px) -->
+              <g fill="#0f172a" stroke="#eab308" stroke-width="2">
+                <circle cx="52.5" cy="52.5" r="9" />
+                <circle cx="507.5" cy="52.5" r="9" />
+                <circle cx="52.5" cy="407.5" r="9" />
+                <circle cx="507.5" cy="407.5" r="9" />
+              </g>
+              <text x="280" y="421" text-anchor="middle" fill="var(--pcb-silk)" font-size="9" opacity="0.8" class="mono">Wellhead_Node Rev1.0  |  L1:Top  L2:GND  L3:PWR  L4:Bot (Single-Side SMT)</text>
+
+              <!-- 区域 1: 左侧 24V/传感器绿色插拔端子排 -->
+              <g class="pcb-zone" data-zone="terminals" onclick="selectZone('terminals')">
+                <rect x="36" y="72" width="46" height="240" rx="4" fill="#15803d" stroke="#86efac" stroke-width="1.4" />
+                <text x="59" y="102" text-anchor="middle" fill="#fff" font-size="8.5" class="mono">J4</text>
+                <text x="59" y="113" text-anchor="middle" fill="#dcfce7" font-size="7">4-20mA</text>
+                <line x1="40" y1="125" x2="78" y2="125" stroke="#86efac" stroke-dasharray="2,2" />
+                <text x="59" y="152" text-anchor="middle" fill="#fff" font-size="8.5" class="mono">J5</text>
+                <text x="59" y="163" text-anchor="middle" fill="#dcfce7" font-size="7">PT100</text>
+                <line x1="40" y1="176" x2="78" y2="176" stroke="#86efac" stroke-dasharray="2,2" />
+                <text x="59" y="210" text-anchor="middle" fill="#fff" font-size="8.5" class="mono">J6</text>
+                <text x="59" y="221" text-anchor="middle" fill="#dcfce7" font-size="7">DI1/DI2</text>
+                <line x1="40" y1="240" x2="78" y2="240" stroke="#86efac" stroke-dasharray="2,2" />
+                <text x="59" y="274" text-anchor="middle" fill="#fff" font-size="8.5" class="mono">J7</text>
+                <text x="59" y="285" text-anchor="middle" fill="#dcfce7" font-size="7">RS485</text>
+              </g>
+
+              <!-- 区域 2: 左下角 24V 电源区 -->
+              <g class="pcb-zone" data-zone="power" onclick="selectZone('power')">
+                <rect x="36" y="322" width="144" height="72" rx="5" fill="#b45309" fill-opacity="0.88" stroke="#fcd34d" stroke-width="1.5" />
+                <text x="108" y="344" text-anchor="middle" fill="#fef3c7" font-size="10" font-weight="bold">24V 宽压电源区</text>
+                <text x="108" y="360" text-anchor="middle" fill="#fde68a" font-size="8" class="mono">J1(24V) + F1 + SS34 + SMBJ26A</text>
+                <text x="108" y="373" text-anchor="middle" fill="#fde68a" font-size="8" class="mono">U1(Buck 5V) + L1 + U2/U3(3.3V)</text>
+                <text x="108" y="386" text-anchor="middle" fill="#fde68a" font-size="7.5">大铜皮散热 · SW节点最小化</text>
+              </g>
+
+              <!-- 区域 3: 中左精密模拟区 (AGND 独立岛) -->
+              <g class="pcb-zone" data-zone="analog" onclick="selectZone('analog')">
+                <rect x="92" y="72" width="102" height="122" rx="5" fill="#0e7490" fill-opacity="0.88" stroke="#67e8f9" stroke-width="1.5" stroke-dasharray="5,3" />
+                <text x="143" y="94" text-anchor="middle" fill="#ecfeff" font-size="9.5" font-weight="bold">精密模拟 AGND 岛</text>
+                <rect x="102" y="102" width="82" height="34" rx="3" fill="#164e63" stroke="#67e8f9" stroke-width="0.8" />
+                <text x="143" y="117" text-anchor="middle" fill="#cffafe" font-size="8" class="mono">U4 ADS1115</text>
+                <text x="143" y="129" text-anchor="middle" fill="#a5f3fc" font-size="7">150Ω 0.1% + BAT54S</text>
+                <rect x="102" y="142" width="82" height="34" rx="3" fill="#164e63" stroke="#67e8f9" stroke-width="0.8" />
+                <text x="143" y="157" text-anchor="middle" fill="#cffafe" font-size="8" class="mono">U5 MAX31865</text>
+                <text x="143" y="169" text-anchor="middle" fill="#a5f3fc" font-size="7">430Ω 0.1% PT100</text>
+                <text x="143" y="187" text-anchor="middle" fill="#67e8f9" font-size="7">单点 Net Tie 接 GND</text>
+              </g>
+
+              <!-- 区域 4: 光耦隔离带 + RS485 收发 -->
+              <g class="pcb-zone" data-zone="iso485" onclick="selectZone('iso485')">
+                <rect x="92" y="202" width="102" height="108" rx="5" fill="#7c2d12" fill-opacity="0.85" stroke="#fdba74" stroke-width="1.4" />
+                <rect x="112" y="210" width="62" height="38" fill="url(#iso-hatch)" stroke="#fb923c" stroke-width="1" />
+                <text x="143" y="227" text-anchor="middle" fill="#fff7ed" font-size="8" font-weight="bold">PC817 ×2</text>
+                <text x="143" y="239" text-anchor="middle" fill="#fed7aa" font-size="6.8">挖空 ≥3mm</text>
+                <text x="143" y="266" text-anchor="middle" fill="#fff7ed" font-size="8.5" font-weight="bold">U8 SP3485 + SM712</text>
+                <text x="143" y="280" text-anchor="middle" fill="#fed7aa" font-size="7.2" class="mono">120Ω 跳线 + 4.7kΩ 偏置</text>
+                <text x="143" y="294" text-anchor="middle" fill="#fdba74" font-size="7">TVS 紧贴端子先拦浪涌</text>
+              </g>
+
+              <!-- 区域 5: 顶部中央 W25Q64 + DS3231 + CR2032 -->
+              <g class="pcb-zone" data-zone="storage" onclick="selectZone('storage')">
+                <rect x="208" y="42" width="160" height="72" rx="5" fill="#5b21b6" fill-opacity="0.86" stroke="#c4b5fd" stroke-width="1.5" />
+                <text x="288" y="61" text-anchor="middle" fill="#f5f3ff" font-size="9.5" font-weight="bold">存储与温补时钟区</text>
+                <rect x="218" y="69" width="64" height="36" rx="3" fill="#3b0764" stroke="#c4b5fd" stroke-width="0.9" />
+                <text x="250" y="85" text-anchor="middle" fill="#ede9fe" font-size="8" class="mono">W25Q64</text>
+                <text x="250" y="97" text-anchor="middle" fill="#ddd6fe" font-size="7">SPI2 (8MB)</text>
+                <rect x="292" y="69" width="66" height="36" rx="3" fill="#3b0764" stroke="#c4b5fd" stroke-width="0.9" />
+                <text x="325" y="85" text-anchor="middle" fill="#ede9fe" font-size="8" class="mono">DS3231</text>
+                <text x="325" y="97" text-anchor="middle" fill="#ddd6fe" font-size="7">+ CR2032</text>
+              </g>
+
+              <!-- 区域 6: 正中央 STM32F407VET6 核心区 -->
+              <g class="pcb-zone" data-zone="mcu" onclick="selectZone('mcu')">
+                <rect x="212" y="132" width="152" height="156" rx="6" fill="#1e3a8a" fill-opacity="0.9" stroke="#60a5fa" stroke-width="1.8" />
+                <!-- LQFP100 模拟芯片体 -->
+                <rect x="242" y="160" width="92" height="92" rx="3" fill="#0f172a" stroke="#93c5fd" stroke-width="1.3" />
+                <circle cx="252" cy="170" r="3" fill="#fde047" />
+                <text x="288" y="198" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="bold" class="mono">STM32F407</text>
+                <text x="288" y="212" text-anchor="middle" fill="#93c5fd" font-size="8.5" class="mono">VET6</text>
+                <text x="288" y="226" text-anchor="middle" fill="#64748b" font-size="7">LQFP-100</text>
+                <!-- 晶振与调试口标注 -->
+                <text x="288" y="150" text-anchor="middle" fill="#bfdbfe" font-size="7.5" class="mono">J2(SWD) · J3(UART1)</text>
+                <text x="288" y="269" text-anchor="middle" fill="#bfdbfe" font-size="7.5" class="mono">Y1(8MHz) · Y2(32.768k)</text>
+                <text x="288" y="281" text-anchor="middle" fill="#93c5fd" font-size="7">VCAP1/2=2.2uF 紧贴引脚</text>
+              </g>
+
+              <!-- 区域 7: 右上角 W5500 + HR911105A 以太网主链 -->
+              <g class="pcb-zone" data-zone="eth" onclick="selectZone('eth')">
+                <rect x="380" y="42" width="144" height="152" rx="5" fill="#065f46" fill-opacity="0.9" stroke="#34d399" stroke-width="1.5" />
+                <rect x="448" y="60" width="70" height="84" rx="3" fill="#334155" stroke="#cbd5e1" stroke-width="1.3" />
+                <text x="483" y="96" text-anchor="middle" fill="#f8fafc" font-size="8.5" font-weight="bold" class="mono">RJ45</text>
+                <text x="483" y="110" text-anchor="middle" fill="#cbd5e1" font-size="7">HR911105A</text>
+                <text x="483" y="124" text-anchor="middle" fill="#86efac" font-size="6.8">朝右出线</text>
+                <rect x="390" y="76" width="46" height="46" rx="3" fill="#0f172a" stroke="#6ee7b7" stroke-width="1.1" />
+                <text x="413" y="97" text-anchor="middle" fill="#ecfdf5" font-size="8" font-weight="bold" class="mono">W5500</text>
+                <text x="413" y="110" text-anchor="middle" fill="#6ee7b7" font-size="6.5">25MHz</text>
+                <text x="452" y="168" text-anchor="middle" fill="#a7f3d0" font-size="7.5">100Ω 差分对等长 &lt;5mil</text>
+                <text x="452" y="182" text-anchor="middle" fill="#6ee7b7" font-size="7">SPI1 · 49.9Ω 终端匹配</text>
+              </g>
+
+              <!-- 区域 8: 右下角 ESP32-C3 WiFi 备链 + 天线净空区 -->
+              <g class="pcb-zone" data-zone="wifi" onclick="selectZone('wifi')">
+                <rect x="380" y="210" width="144" height="170" rx="5" fill="#14532d" fill-opacity="0.9" stroke="#4ade80" stroke-width="1.5" />
+                <rect x="392" y="226" width="84" height="90" rx="3" fill="#1e293b" stroke="#86efac" stroke-width="1.2" />
+                <text x="434" y="264" text-anchor="middle" fill="#f0fdf4" font-size="8.5" font-weight="bold" class="mono">ESP32-C3</text>
+                <text x="434" y="278" text-anchor="middle" fill="#bbf7d0" font-size="7">WROOM-02</text>
+                <text x="434" y="294" text-anchor="middle" fill="#fde047" font-size="6.8">+100uF 缓冲</text>
+                <!-- 天线 4 层全净空斜纹 -->
+                <rect x="476" y="226" width="42" height="90" rx="2" fill="url(#keepout-hatch)" stroke="#f43f5e" stroke-width="1.5" />
+                <text x="497" y="272" text-anchor="middle" fill="#ffe4e6" font-size="7.5" font-weight="bold" transform="rotate(-90 497 272)">4层全净空区</text>
+                <text x="452" y="340" text-anchor="middle" fill="#bbf7d0" font-size="7.5">独立 +3V3_WIFI 供电</text>
+                <text x="452" y="354" text-anchor="middle" fill="#fca5a5" font-size="7">天线投影下禁铜/禁线/禁孔</text>
+                <text x="452" y="368" text-anchor="middle" fill="#86efac" font-size="7">USART2 + PA4 EN硬复位</text>
+              </g>
+
+              <!-- 区域 9: 下沿正中 OLED / LED / 按键 / 蜂鸣器 -->
+              <g class="pcb-zone" data-zone="ui" onclick="selectZone('ui')">
+                <rect x="196" y="318" width="170" height="76" rx="5" fill="#334155" fill-opacity="0.92" stroke="#cbd5e1" stroke-width="1.4" />
+                <text x="281" y="336" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="bold">本地人机交互区 (HMI)</text>
+                <rect x="208" y="344" width="68" height="22" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="0.9" />
+                <text x="242" y="359" text-anchor="middle" fill="#7dd3fc" font-size="7.5" class="mono">J9 OLED</text>
+                <circle cx="294" cy="355" r="4.5" fill="#22c55e" />
+                <circle cx="310" cy="355" r="4.5" fill="#3b82f6" />
+                <circle cx="326" cy="355" r="4.5" fill="#eab308" />
+                <circle cx="342" cy="355" r="4.5" fill="#ef4444" />
+                <text x="281" y="382" text-anchor="middle" fill="#cbd5e1" font-size="7.5" class="mono">SW1(PAGE) · SW2(CFG) · RST · BZ1</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 右侧 PCB 分区规则详情 -->
+        <aside class="lg:col-span-4 space-y-3">
+          <div class="card rounded-xl p-4 space-y-3" id="zone-detail"></div>
+
+          <!-- 4 层叠层图示 -->
+          <div class="card rounded-xl p-4 space-y-2">
+            <h3 class="text-sm font-bold">嘉立创标准 4 层叠层（JLC04161H-7628）</h3>
+            <div class="space-y-1.5 text-xs mono">
+              <div class="px-2.5 py-1.5 rounded bg-amber-500/20 border border-amber-500/40 flex justify-between"><span>L1 Top Signal (1oz)</span><span>全贴片/高速线</span></div>
+              <div class="px-2.5 py-1.5 rounded bg-emerald-500/20 border border-emerald-500/40 flex justify-between"><span>L2 GND Plane (0.5oz)</span><span>完整主地平面</span></div>
+              <div class="px-2.5 py-1.5 rounded bg-sky-500/20 border border-sky-500/40 flex justify-between"><span>L3 PWR Plane (0.5oz)</span><span>3V3/ANA/WIFI分割</span></div>
+              <div class="px-2.5 py-1.5 rounded bg-slate-500/20 border border-slate-500/40 flex justify-between"><span>L4 Bottom Signal (1oz)</span><span>无SMT省贴片费</span></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const MODULES = [
+      {
+        id: 1,
+        name: "24V 宽压电源与保护",
+        chip: "MP1584EN / TPS5430 + AMS1117×2",
+        rails: ["+24V_PROT", "+5V_SYS", "+3V3_SYS", "+3V3_WIFI"],
+        color: "amber",
+        summary: "防反接 SS34 + 2A 自恢复保险丝 + SMBJ26A TVS → Buck 5V → 双路独立 LDO。",
+        pins: [
+          ["J1.1 / J1.2", "+24V_IN / GND_24V（5.08 绿色插拔端子）"],
+          ["U1 Output", "+5V_SYS（供 U2/U3 及蜂鸣器可选）"],
+          ["U2 Output", "+3V3_SYS（STM32/传感/以太网/存储）"],
+          ["U3 Output", "+3V3_WIFI（专供 ESP32-C3 + 100uF 缓冲）"]
+        ],
+        formulas: "典型 3.3V 域电流 ≈ 336mA，峰值 ≈ 801mA；主 LDO 损耗 (5.0-3.3)×0.256 ≈ 0.44W（需散热铺铜+过孔）。"
+      },
+      {
+        id: 2,
+        name: "STM32F407VET6 最小系统",
+        chip: "STM32F407VET6 (LQFP-100)",
+        rails: ["+3V3_SYS", "+3V3_ANA", "UART"],
+        color: "sky",
+        summary: "168MHz Cortex-M4F，含 8MHz/32.768k 晶振、VCAP、SWD 与 USART1 调试口。",
+        pins: [
+          ["PA13 / PA14", "SWDIO / SWCLK（ST-Link V2 专用，严禁挪用）"],
+          ["PH0 / PH1", "HSE 8MHz 晶振 + 18pF×2 (C0G)"],
+          ["PC14 / PC15", "LSE 32.768kHz + 12pF×2"],
+          ["VCAP1 / VCAP2", "各接 2.2uF 低 ESR 电容到 GND（禁接3.3V）"],
+          ["PA9 / PA10", "USART1_TX / RX（调试日志）"],
+          ["BOOT0 / PB2", "均经 10kΩ 下拉接地（默认 Flash 启动）"]
+        ],
+        formulas: "CL = (C1×C2)/(C1+C2) + C_stray(3~5pF)，18pF×2 匹配 12pF 负载电容晶振。"
+      },
+      {
+        id: 3,
+        name: "4~20mA 压力采集与保护",
+        chip: "ADS1115IDGSR (I2C1 0x48)",
+        rails: ["+3V3_ANA", "I2C"],
+        color: "cyan",
+        summary: "150Ω 0.1% 低温漂精密采样 + RC 低通 + BAT54S 双肖特基钳位。",
+        pins: [
+          ["AIN0", "P_ADC_IN（0.600V ~ 3.000V）"],
+          ["PB6 / PB7", "I2C1_SCL / SDA（地址 0x48，ADDR 接 AGND）"],
+          ["PE2", "ADS1115_ALRT（10kΩ 上拉）"],
+          ["VDD / GND", "+3V3_ANA / AGND（磁珠隔离）"]
+        ],
+        formulas: "4mA×150Ω = 0.6V；20mA×150Ω = 3.0V；断线<2mA(0.3V)，短路>22mA(3.3V)；P_max = 0.022²×150 = 72.6mW；fc ≈ 1.59kHz。"
+      },
+      {
+        id: 4,
+        name: "PT100 三线制测温",
+        chip: "MAX31865ATP+ (SPI3 Mode 1)",
+        rails: ["+3V3_ANA", "SPI"],
+        color: "cyan",
+        summary: "工业铂电阻 RTD 采集，430Ω 0.1% 基准电阻，抵消长引线电阻误差。",
+        pins: [
+          ["PC10 / PC11 / PC12", "SPI3_SCK / MISO / MOSI（独享 Mode 1）"],
+          ["PD0", "MAX31865_CS（10kΩ 上拉）"],
+          ["PD1", "MAX31865_DRDY（数据就绪信号）"],
+          ["J5 (3P 5.08)", "PT100 F+(红) / RTD+(白) / RTD-(蓝)"]
+        ],
+        formulas: "R_REF 必须为 430Ω ±0.1% ±25ppm（PT1000 才用 4.3kΩ，勿混用）；RTDIN± 间并 100nF 抑工频。"
+      },
+      {
+        id: 5,
+        name: "阀门开关量光耦隔离",
+        chip: "PC817C ×2 + 1N4148W ×2",
+        rails: ["+24V_PROT", "+3V3_SYS"],
+        color: "orange",
+        summary: "2 路 24V 工业 DI 光耦 5000Vrms 隔离输入，防反接 + 硬件 RC 滤波。",
+        pins: [
+          ["PE3", "VALVE_DI1（主用，低电平有效）"],
+          ["PE4", "VALVE_DI2（备用，低电平有效）"],
+          ["J6 (4P 5.08)", "DI1_24V / DI1_COM / DI2_24V / DI2_COM"]
+        ],
+        formulas: "I_F = (24 - 1.2 - 0.7)/2200Ω ≈ 9.6~10mA；P_R ≈ 0.22W → 选 1206 封装 2.2kΩ 防止 0603 过热。"
+      },
+      {
+        id: 6,
+        name: "RS485 通信与防雷保护",
+        chip: "SP3485EN + SM712 TVS",
+        rails: ["+3V3_SYS", "UART"],
+        color: "emerald",
+        summary: "3.3V 原生电平收发，SM712 非对称 TVS + 120Ω 终端跳线 + 失效偏置。",
+        pins: [
+          ["PD8 / PD9", "USART3_TX (DI) / RX (RO)"],
+          ["PD10", "RS485_DE（接 DE & /RE，10kΩ 下拉默认收）"],
+          ["J7 (3P 5.08)", "RS485_A / RS485_B / GND"]
+        ],
+        formulas: "A 上拉 4.7kΩ、B 下拉 4.7kΩ 保证空闲态逻辑 1；发送完须等 USART TC 标志再拉低 PD10。"
+      },
+      {
+        id: 7,
+        name: "W5500 以太网主链路",
+        chip: "W5500 + HR911105A RJ45",
+        rails: ["+3V3_SYS", "SPI"],
+        color: "emerald",
+        summary: "全硬件 TCP/IP 协议栈，25MHz 晶振，集成网络变压器 RJ45 100Mbps。",
+        pins: [
+          ["PA5 / PA6 / PA7", "SPI1_SCK / MISO / MOSI（Mode 0 独享）"],
+          ["PC4 / PC5 / PB0", "W5500_CS / RST / INT"],
+          ["EXRES1 (Pin 10)", "12.4kΩ 1% 接 AGND"],
+          ["TX/RX 差分对", "49.9Ω 1% 匹配，100Ω 差分阻抗"]
+        ],
+        formulas: "RJ45 金属外壳经 1nF/2kV 瓷片电容 + 1MΩ 电阻接 GND，兼顾泄放与隔离。"
+      },
+      {
+        id: 8,
+        name: "ESP32-C3 WiFi 备链路",
+        chip: "ESP32-C3-WROOM-02-N4",
+        rails: ["+3V3_WIFI", "UART"],
+        color: "emerald",
+        summary: "断网自动无感切 WiFi 备链，独立 3.3V 大电容防发射掉电，PA4 硬复位。",
+        pins: [
+          ["PA2 / PA3", "USART2_TX → RXD0 / RX ← TXD0"],
+          ["PA4", "ESP32_EN 硬复位（10kΩ 上拉 + 1uF）"],
+          ["IO9 / IO8 / IO2", "10kΩ 上拉默认启动；IO9 引测试点可烧 AT"]
+        ],
+        formulas: "WiFi TX 突发电流 350~380mA，模组电源脚 3mm 内紧贴 100uF + 22uF + 100nF。"
+      },
+      {
+        id: 9,
+        name: "W25Q64 Flash & DS3231 RTC",
+        chip: "W25Q64JVSSIQ + DS3231SN",
+        rails: ["+3V3_SYS", "SPI", "I2C"],
+        color: "violet",
+        summary: "8MB 断网队列/参数/OTA 暂存 + ±2ppm 温补时钟（CR2032 掉电保持）。",
+        pins: [
+          ["PB13 / PB14 / PB15", "SPI2_SCK / MISO / MOSI（W25Q64）"],
+          ["PB12", "W25Q64_CS（10kΩ 上拉）"],
+          ["PB6 / PB7", "I2C1_SCL / SDA（DS3231 地址 0x68）"],
+          ["BT1", "CR2032 纽扣电池座接 VBAT (Pin 14)"]
+        ],
+        formulas: "64B/条 × 65,536 条 = 4MB 断网环形队列，另留掉电参数区与 512KB×2 OTA 双暂存区。"
+      },
+      {
+        id: 10,
+        name: "本地交互与声光告警",
+        chip: "0.96 OLED + 4 LED + 2 按键 + S8050",
+        rails: ["+3V3_SYS", "I2C"],
+        color: "slate",
+        summary: "独立 I2C2 刷屏不阻塞采样，三极管驱动有源蜂鸣器。",
+        pins: [
+          ["PB10 / PB11", "I2C2_SCL / SDA（OLED 地址 0x3C）"],
+          ["PC0 / PC1 / PC2 / PC3", "RUN(绿) / ETH(蓝) / WIFI(黄) / ALARM(红)"],
+          ["PE5 / PE6", "KEY_PAGE / KEY_CFG（10kΩ 上拉 + 100nF）"],
+          ["PA1", "BUZZER → 1kΩ → S8050 基极（10kΩ 下拉）"]
+        ],
+        formulas: "OLED 接口丝印明确标注 GND/VCC/SCL/SDA，防止插反烧屏。"
+      },
+      {
+        id: 11,
+        name: "全板零冲突 Netlist 核对",
+        chip: "37 项信号/电源网络总表",
+        rails: ["+24V_PROT", "+3V3_SYS", "+3V3_ANA", "+3V3_WIFI", "SPI", "I2C", "UART"],
+        color: "sky",
+        summary: "100% 对齐 main.h 全部 15 个宏与毕设总规划表，无复用冲突。",
+        pins: [
+          ["SPI1 / SPI2 / SPI3", "W5500 / W25Q64 / MAX31865 三总线独立"],
+          ["I2C1 / I2C2", "0x48(ADS)+0x68(RTC) 与 0x3C(OLED) 隔离"],
+          ["USART1 / 2 / 3", "Debug / ESP32 / RS485 无冲突"],
+          ["PE2~PE6", "ALRT / DI1 / DI2 / PAGE / CFG 集中整齐"]
+        ],
+        formulas: "投板前在立创 EDA 执行『更新 PCB』并确认 Unrouted Nets = 0、DRC Error = 0。"
+      }
+    ];
+
+    const ZONES = {
+      terminals: {
+        title: "左侧工业接线端子排（J4 / J5 / J6 / J7）",
+        tag: "插件代焊 · 5.08mm",
+        rules: [
+          "全部选用 KF2EDGK-5.08 绿色插拔端子，朝板外统一出线，方便展示与现场检修。",
+          "顺序从上到下：J4(4-20mA 压力)、J5(PT100 三线)、J6(阀门 DI1/DI2)、J7(RS485 A/B/GND)。",
+          "每个端子丝印必须清晰标注正负与信号定义，避免答辩接线失误。"
+        ],
+        ground: "J4/J5 模拟回流进 AGND；J6 一次侧完全隔离；J7 屏蔽/GND 接数字 GND。"
+      },
+      power: {
+        title: "左下角 24V 工业宽压电源区",
+        tag: "大电流 · 散热重点",
+        rules: [
+          "J1 输入后依次紧排 F1(PPTC) → D1(SS34) → TVS1(SMBJ26A)，最短路径进 U1(Buck)。",
+          "开关节点 SW 铜皮面积越小越短，远离模拟区与 8MHz/25MHz 晶振。",
+          "U2/U3 (AMS1117-3.3) 散热焊盘开大面积铜皮并打 4~6 颗散热过孔至 L2 GND 层。"
+        ],
+        ground: "主功率地大面积铺铜，作为整个板卡 AGND 与 GND 星形单点汇流中心。"
+      },
+      analog: {
+        title: "精密模拟隔离区（AGND 独立岛）",
+        tag: "高精度 · 低噪声",
+        rules: [
+          "ADS1115 + 150Ω 0.1% + BAT54S 与 MAX31865 + 430Ω 0.1% 集中放置，远离 Buck 电感与天线。",
+          "模拟供电 +3V3_ANA 经 600Ω 磁珠 FB1 与 10uF+100nF 滤波引入。",
+          "PT100 与 4~20mA 走线尽量短且对称，RTDIN+ / RTDIN- 并联 100nF 滤除工频干扰。"
+        ],
+        ground: "L2 层 AGND 与主数字 GND 仅通过 1 处 0Ω 电阻或 1mm Net Tie 单点连接。"
+      },
+      iso485: {
+        title: "光耦隔离带 & RS485 收发区",
+        tag: "5000V 隔离 · 防雷",
+        rules: [
+          "PC817 #1/#2 下方 L1~L4 四层全部禁布挖空，两侧保持 ≥3mm 爬电距离。",
+          "RS485 A/B 从端子进来先过 SM712 TVS 再进 SP3485（保护器件前置）。",
+          "A/B 差分对紧耦合走线，预留 120Ω 终端电阻跳线帽 JP_485。"
+        ],
+        ground: "DI 一次侧无任何铜皮连入主地；SP3485 归入数字 GND。"
+      },
+      storage: {
+        title: "顶部存储与温补时钟区",
+        tag: "SPI2 · I2C1",
+        rules: [
+          "W25Q64 紧邻 STM32 上沿 PB12~PB15 扇出，缩短 SPI2 时钟线长。",
+          "DS3231 尽量远离 Buck 与 AMS1117 等热源，保证 ±2ppm 温补精度。",
+          "CR2032 电池座预留手指拆装空间，注意正负极丝印。"
+        ],
+        ground: "归入主数字 GND，W25Q64 /WP、/HOLD 均经 10kΩ 上拉。"
+      },
+      mcu: {
+        title: "STM32F407VET6 核心控制区",
+        tag: "LQFP-100 居中",
+        rules: [
+          "5 组 VDD/VSS 每组 2mm 内各贴 1 颗 100nF 去耦电容。",
+          "VCAP1/VCAP2 各贴 1 颗 2.2uF 低 ESR 电容接 GND，严禁误接 3.3V。",
+          "Y1(8MHz)、Y2(32.768k) 紧贴对应引脚并包地保护，晶振下方禁止穿任何信号线。"
+        ],
+        ground: "LQFP100 底部完整覆盖 L2 GND 地平面，保证最短回流路径。"
+      },
+      eth: {
+        title: "右上角 W5500 以太网主链路区",
+        tag: "100Ω 差分 · SPI1",
+        rules: [
+          "W5500 与 HR911105A 紧邻布局，TXP/TXN 与 RXP/RXN 总长尽量 <35mm。",
+          "按 100Ω 差分阻抗耦合走线，对内等长误差 <5mil，禁止直角走线。",
+          "EXRES1 必须接 12.4kΩ 1%；RJ45 金属壳经 1nF/2kV + 1MΩ 接地。"
+        ],
+        ground: "AVDD 经磁珠 FB3 独立滤波，数字与模拟回流在 W5500 下方平滑汇合。"
+      },
+      wifi: {
+        title: "右下角 ESP32-C3 WiFi 备链路区",
+        tag: "射频净空 · 独立 3.3V",
+        rules: [
+          "模组 PCB 天线投影下方 L1~L4 四层全部挖空禁布（斜纹红框），严禁走线与打过孔。",
+          "电源脚 3mm 内紧贴 100uF + 22uF + 100nF，专供 +3V3_WIFI 防发射拉低 MCU。",
+          "EN 引脚连 PA4，加 10kΩ 上拉与 1uF 延迟电容，支持 200ms 硬件冷重启。"
+        ],
+        ground: "模组金属屏蔽罩下方主 GND 完整铺铜并提供多颗缝合过孔。"
+      },
+      ui: {
+        title: "下沿本地人机交互区（HMI）",
+        tag: "I2C2 · 人机操作",
+        rules: [
+          "J9(OLED 4P 排母) 居中放置，丝印醒目标注 GND / VCC / SCL / SDA。",
+          "4 颗 0603 LED（绿/蓝/黄/红）横向等距排开，丝印 RUN/ETH/WIFI/ALM。",
+          "SW1(翻页)、SW2(配网)、SW_RST(复位) 置于下沿方便按压操作。"
+        ],
+        ground: "蜂鸣器 BZ1 续流二极管 1N4148W 紧靠焊盘，S8050 基极加 10kΩ 下拉防上电误叫。"
+      }
+    };
+
+    const colorClass = {
+      amber: "border-amber-500/40 bg-amber-500/10",
+      sky: "border-sky-500/40 bg-sky-500/10",
+      cyan: "border-cyan-500/40 bg-cyan-500/10",
+      orange: "border-orange-500/40 bg-orange-500/10",
+      emerald: "border-emerald-500/40 bg-emerald-500/10",
+      violet: "border-violet-500/40 bg-violet-500/10",
+      slate: "border-slate-500/40 bg-slate-500/10"
+    };
+
+    let activeModId = 1;
+    let activeRail = "ALL";
+    let activeZoneKey = "mcu";
+
+    function renderModules() {
+      const grid = document.getElementById("module-grid");
+      const filtered = activeRail === "ALL"
+        ? MODULES
+        : MODULES.filter(m => m.rails.includes(activeRail));
+      grid.innerHTML = filtered.map(m => `
+        <div class="mod-card card rounded-xl p-3 border ${colorClass[m.color]} ${m.id === activeModId ? 'active' : ''}" onclick="selectModule(${m.id})">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs font-bold leading-snug">${m.id}. ${m.name}</div>
+            <span class="mono text-[10px] px-1.5 py-0.5 rounded bg-black/20 opacity-80">M${m.id}</span>
+          </div>
+          <div class="text-[11px] mono mt-1 text-sky-400">${m.chip}</div>
+          <p class="text-[11px] mt-1.5 leading-relaxed" style="color: var(--text-muted);">${m.summary}</p>
+          <div class="flex flex-wrap gap-1 mt-2">
+            ${m.rails.map(r => `<span class="text-[10px] mono px-1.5 py-0.5 rounded subtle">${r}</span>`).join("")}
+          </div>
+        </div>
+      `).join("");
+      renderModuleDetail();
+    }
+
+    function renderModuleDetail() {
+      const m = MODULES.find(x => x.id === activeModId) || MODULES[0];
+      const box = document.getElementById("module-detail");
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2 border-b pb-2" style="border-color: var(--border-color);">
+          <div>
+            <div class="text-[11px] text-sky-400 font-semibold mono">MODULE #${m.id}</div>
+            <h2 class="text-base font-bold">${m.name}</h2>
+          </div>
+        </div>
+        <div class="text-xs mono px-2.5 py-1.5 rounded subtle">${m.chip}</div>
+        <div>
+          <div class="text-xs font-semibold mb-1.5">关键引脚与网络标号</div>
+          <div class="space-y-1.5">
+            ${m.pins.map(([pin, desc]) => `
+              <div class="text-xs rounded-lg p-2 subtle flex flex-col gap-0.5">
+                <span class="mono font-semibold text-emerald-400">${pin}</span>
+                <span style="color: var(--text-muted);">${desc}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div class="rounded-lg p-2.5 bg-sky-500/10 border border-sky-500/30 text-xs leading-relaxed">
+          <div class="font-semibold text-sky-400 mb-0.5">核心计算与防坑提示</div>
+          <div>${m.formulas}</div>
+        </div>
+      `;
+    }
+
+    function selectModule(id) {
+      activeModId = id;
+      renderModules();
+    }
+
+    function filterRail(rail, btn) {
+      activeRail = rail;
+      document.querySelectorAll(".filter-btn").forEach(b => {
+        b.className = "filter-btn px-2.5 py-1 rounded-md border border-slate-500/30";
+      });
+      btn.className = "filter-btn px-2.5 py-1 rounded-md border border-sky-500/40 bg-sky-500/20 text-sky-400 font-semibold";
+      renderModules();
+    }
+
+    function selectZone(key) {
+      activeZoneKey = key;
+      document.querySelectorAll(".pcb-zone").forEach(el => {
+        el.classList.toggle("active", el.getAttribute("data-zone") === key);
+      });
+      const z = ZONES[key];
+      document.getElementById("zone-detail").innerHTML = `
+        <div class="border-b pb-2" style="border-color: var(--border-color);">
+          <span class="badge-pill bg-sky-500/20 text-sky-400 border border-sky-500/40 mb-1">${z.tag}</span>
+          <h2 class="text-sm font-bold">${z.title}</h2>
+        </div>
+        <div>
+          <div class="text-xs font-semibold mb-1.5">布局与布线硬规则</div>
+          <ul class="space-y-1.5 text-xs list-disc pl-4 leading-relaxed" style="color: var(--text-muted);">
+            ${z.rules.map(r => `<li>${r}</li>`).join("")}
+          </ul>
+        </div>
+        <div class="rounded-lg p-2.5 bg-emerald-500/10 border border-emerald-500/30 text-xs leading-relaxed">
+          <div class="font-semibold text-emerald-400 mb-0.5">接地与隔离策略</div>
+          <div>${z.ground}</div>
+        </div>
+      `;
+    }
+
+    function switchTab(tab) {
+      const isSch = tab === "sch";
+      document.getElementById("view-sch").classList.toggle("hidden", !isSch);
+      document.getElementById("view-pcb").classList.toggle("hidden", isSch);
+      document.getElementById("tab-sch").classList.toggle("active", isSch);
+      document.getElementById("tab-pcb").classList.toggle("active", !isSch);
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.classList.toggle("dark");
+      const btn = document.getElementById("theme-toggle");
+      btn.textContent = html.classList.contains("dark") ? "☀ 浅色" : "☾ 深色";
+    }
+
+    renderModules();
+    selectZone("mcu");
+  </script>
+</body>
+</html>

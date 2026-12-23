@@ -165,6 +165,9 @@ bool BSP_W5500_IsPhyLinkUp(void)
 void BSP_W5500_SetStaticNet(const uint8_t ip[4], const uint8_t gw[4],
                             const uint8_t mask[4], const uint8_t mac[6])
 {
+    if (ip == NULL || gw == NULL || mask == NULL || mac == NULL) {
+        return;
+    }
     w5500_write_buf(REG_GAR,  W5500_BSB_COMMON, gw,   4);
     w5500_write_buf(REG_SUBR, W5500_BSB_COMMON, mask, 4);
     w5500_write_buf(REG_SHAR, W5500_BSB_COMMON, mac,  6);

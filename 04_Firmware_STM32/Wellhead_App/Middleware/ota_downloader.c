@@ -26,6 +26,13 @@ static char    s_host[48];
 static char    s_path[128];
 static char    s_req_buf[256];
 
+static void ota_kick_wdg(void)
+{
+    if (g_wdg_events != NULL) {
+        (void)xEventGroupSetBits(g_wdg_events, WDG_BIT_COMM);
+    }
+}
+
 static bool lock_flash(void)
 {
     if (g_flash_mutex != NULL) {
@@ -89,9 +96,12 @@ static bool ota_parse_url(const char *url, char *host, uint16_t host_max, uint16
         return false;
     }
 
-    p = strstr(url, "http://");
+    p = strstr(url, "://");
     if (p != NULL) {
-        p += 7;
+        if (strncmp(url, "http://", 7) != 0) {
+            return false; /* 仅支持明文 HTTP */
+        }
+        p += 3;
     } else {
         p = url;
     }
@@ -156,6 +166,7 @@ static int ota_download_chunk(const char *host, uint16_t port, const char *path,
     }
 
     while (total_rx < OTA_HTTP_BUF_SIZE && idle_cnt < 10U) {
+        ota_kick_wdg();
         int r = NetMgr_Recv(&s_http_buf[total_rx], (uint16_t)(OTA_HTTP_BUF_SIZE - total_rx), 400U);
         if (r < 0) {
             break;
@@ -190,12 +201,16 @@ static int ota_download_chunk(const char *host, uint16_t port, const char *path,
         return -1;
     }
 
-    /* 校验 HTTP 状态码应为 206 Partial Content 或 200 OK */
+    /* 严格检查 HTTP 状态行中的状态码应为 206 Partial Content 或 200 OK */
     s_http_buf[hdr_len - 1U] = '\0';
-    if (strstr((const char *)s_http_buf, " 206 ") == NULL &&
-        strstr((const char *)s_http_buf, " 200 ") == NULL) {
-        App_Log("[OTA] HTTP 状态异常");
-        return -1;
+    {
+        const char *sp = strchr((const char *)s_http_buf, ' ');
+        if (strncmp((const char *)s_http_buf, "HTTP/1.", 7) != 0 ||
+            sp == NULL ||
+            (strncmp(sp + 1, "206", 3) != 0 && strncmp(sp + 1, "200", 3) != 0)) {
+            App_Log("[OTA] HTTP 状态异常");
+            return -1;
+        }
     }
 
     uint32_t body_got = (uint32_t)total_rx - hdr_len;
@@ -239,6 +254,7 @@ static uint32_t ota_verify_flash_crc32(uint32_t fw_size)
 
     while (offset < fw_size) {
         uint32_t chunk = ((fw_size - offset) < OTA_VERIFY_BUF_SIZE) ? (fw_size - offset) : OTA_VERIFY_BUF_SIZE;
+        ota_kick_wdg();
         if (!lock_flash()) {
             return 0U;
         }
@@ -320,6 +336,7 @@ bool OTA_Execute(const OtaCmd_t *cmd, OtaProgressCb_t progress_cb)
         uint8_t  retry;
 
         for (retry = 0U; retry < OTA_MAX_RETRY_PER_CHUNK; retry++) {
+            ota_kick_wdg();
             got = ota_download_chunk(s_host, port, s_path, dl_offset, end, &body);
             if (got == (int)chunk && body != NULL) {
                 break;

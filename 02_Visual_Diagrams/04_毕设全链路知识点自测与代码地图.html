@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>油气井场监测节点 · 毕设全链路知识点自测与代码地图</title>
+  <script src="./tailwindcss.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f7fb;
+      --bg-soft: #eaf0f8;
+      --card: #ffffff;
+      --card-hover: #f8fbff;
+      --border: #d5dfec;
+      --border-strong: #b6c6db;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --primary: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --primary-text: #1e40af;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --success-border: #86efac;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --danger-border: #fca5a5;
+      --code-bg: #eef2f7;
+      --code-text: #0f172a;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0b1120;
+        --bg-soft: #111a2e;
+        --card: #162238;
+        --card-hover: #1b2a46;
+        --border: #25344f;
+        --border-strong: #374b6e;
+        --text: #f1f5f9;
+        --text-muted: #cbd5e1;
+        --text-subtle: #94a3b8;
+        --primary: #60a5fa;
+        --primary-soft: #172a4a;
+        --primary-text: #93c5fd;
+        --accent: #2dd4bf;
+        --accent-soft: #123333;
+        --success: #4ade80;
+        --success-soft: #123121;
+        --success-border: #166534;
+        --warning: #fbbf24;
+        --warning-soft: #352710;
+        --danger: #f87171;
+        --danger-soft: #3b171b;
+        --danger-border: #991b1b;
+        --code-bg: #0f172a;
+        --code-text: #e2e8f0;
+        --shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-soft: #111a2e;
+      --card: #162238;
+      --card-hover: #1b2a46;
+      --border: #25344f;
+      --border-strong: #374b6e;
+      --text: #f1f5f9;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --primary: #60a5fa;
+      --primary-soft: #172a4a;
+      --primary-text: #93c5fd;
+      --accent: #2dd4bf;
+      --accent-soft: #123333;
+      --success: #4ade80;
+      --success-soft: #123121;
+      --success-border: #166534;
+      --warning: #fbbf24;
+      --warning-soft: #352710;
+      --danger: #f87171;
+      --danger-soft: #3b171b;
+      --danger-border: #991b1b;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      line-height: 1.55;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .surface-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      border-radius: 14px;
+    }
+
+    .surface-soft {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .code-chip {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .muted { color: var(--text-muted); }
+    .subtle { color: var(--text-subtle); }
+
+    .tab-btn {
+      padding: 9px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.28);
+    }
+
+    :root[data-theme="dark"] .tab-btn.active {
+      color: #0b1120;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .tab-btn.active {
+        color: #0b1120;
+      }
+    }
+
+    .pill-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: var(--card-hover);
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .option-btn.opt-correct {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .option-btn.opt-wrong {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+      opacity: 0.96;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-primary { background: var(--primary-soft); color: var(--primary-text); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+
+    .part-header {
+      border-left: 4px solid var(--primary);
+      padding-left: 12px;
+    }
+
+    .node-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .node-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .theme-toggle {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--primary);
+    }
+
+    .step-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .step-item.done {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+    }
+
+    .step-item.done .step-title {
+      text-decoration: line-through;
+      opacity: 0.78;
+    }
+  </style>
+</head>
+<body class="pb-14">
+  <!-- 顶部导航栏 -->
+  <header class="sticky top-0 z-30 border-b" style="background: var(--card); border-color: var(--border); box-shadow: var(--shadow);">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="badge badge-primary">SWPU · STM32F407 + MQTT</span>
+          <span class="badge badge-accent">100% 离线版</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold mt-1">油气井场监测节点 · 毕设全链路知识点自测与代码地图</h1>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="tabBtnMap" class="tab-btn active" onclick="switchTab('map')">全链路知识树 &amp; 代码地图</button>
+        <button id="tabBtnQuiz" class="tab-btn" onclick="switchTab('quiz')">20 题闯关自测 (<span id="hdrScore">0</span>/20)</button>
+        <button id="themeToggleBtn" class="theme-toggle" onclick="toggleTheme()" title="切换浅色/深色模式">
+          <span id="themeIcon">◐</span>
+          <span id="themeLabel">自动主题</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+    <!-- ==================== 视图 1：全链路知识树 & 代码地图 ==================== -->
+    <section id="viewMap">
+      <!-- 顶部速览卡 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        <div class="surface-card p-4">
+          <div class="text-xs subtle">核心板块</div>
+          <div class="text-2xl font-bold mt-1" style="color: var(--primary);">6 大模块</div>
+          <div class="text-xs muted mt-1">硬件底座 → 感知 → 通信 → RTOS/OTA → 后端 → 调试</div>
+        </div>
+        <div class="surface-card p-4">
+          <div class="text-xs subtle">知识点卡片</div>
+          <div class="text-2xl font-bold mt-1" id="statNodeCount" style="color: var(--accent);">0</div>
+          <div class="text-xs muted mt-1">全部绑定真实源码文件与函数名</div>
+        </div>
+        <div class="surface-card p-4">
+          <div class="text-xs subtle">核心指标</div>
+          <div class="text-2xl font-bold mt-1" style="color: var(--success);">≤1% FS · 72h</div>
+          <div class="text-xs muted mt-1">4~20mA / PT100 / 断网零丢包 / 防变砖 OTA</div>
+        </div>
+        <div class="surface-card p-4">
+          <div class="text-xs subtle">真机调试清单</div>
+          <div class="text-2xl font-bold mt-1" id="statDebugProgress" style="color: var(--warning);">0 / 9</div>
+          <div class="text-xs muted mt-1">底部第 6 板块可逐项勾选打卡</div>
+        </div>
+      </div>
+
+      <!-- 搜索与分类筛选 -->
+      <div class="surface-card p-4 mb-6">
+        <div class="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+          <div class="flex flex-wrap gap-2" id="partFilterBar"></div>
+          <div class="flex items-center gap-2">
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="搜索关键词：ADS1115、430Ω、VTOR、CRC32..."
+              oninput="renderKnowledgeMap()"
+              class="px-3 py-2 rounded-lg border text-sm w-full md:w-72 outline-none"
+              style="background: var(--bg); border-color: var(--border); color: var(--text);"
+            />
+            <button onclick="document.getElementById('searchInput').value=''; renderKnowledgeMap();" class="pill-btn">清空</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 知识树容器 -->
+      <div id="knowledgeContainer" class="space-y-6"></div>
+    </section>
+
+    <!-- ==================== 视图 2：20 题交互式闯关自测 ==================== -->
+    <section id="viewQuiz" class="hidden">
+      <!-- 实时得分与控制条 -->
+      <div class="surface-card p-4 sm:p-5 mb-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="flex-1">
+            <div class="flex items-center gap-3 flex-wrap">
+              <h2 class="text-base sm:text-lg font-bold">答辩高频 20 题交互式闯关</h2>
+              <span id="quizRankBadge" class="badge badge-primary">待挑战</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 text-sm mt-2">
+              <span>已作答：<strong id="quizAnswered">0</strong> / 20</span>
+              <span style="color: var(--success);">答对：<strong id="quizCorrect">0</strong></span>
+              <span style="color: var(--danger);">答错：<strong id="quizWrong">0</strong></span>
+              <span>正确率：<strong id="quizAccuracy">0%</strong></span>
+            </div>
+            <div class="progress-track mt-3">
+              <div id="quizProgressBar" class="progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button class="pill-btn active" data-qfilter="all" onclick="setQuizFilter('all')">全部 (20)</button>
+            <button class="pill-btn" data-qfilter="unanswered" onclick="setQuizFilter('unanswered')">未作答</button>
+            <button class="pill-btn" data-qfilter="wrong" onclick="setQuizFilter('wrong')">错题回顾</button>
+            <button class="pill-btn" onclick="resetQuiz()" style="border-color: var(--danger); color: var(--danger);">重置全部</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 题目列表 -->
+      <div id="quizContainer" class="space-y-4"></div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 mt-10 pt-4 border-t text-xs subtle flex flex-wrap justify-between gap-2" style="border-color: var(--border);">
+    <span>D:\STM32_Wellhead_Bishe\02_Visual_Diagrams\04_毕设全链路知识点自测与代码地图.html</span>
+    <span>离线单文件 · 零外部依赖 · 所有函数名均与工程源码逐一核对</span>
+  </footer>
+
+  <script>
+    /* =====================================================================
+     * 1. 主题管理（支持系统自动深浅色 + 手动切换 + localStorage 持久化）
+     * ===================================================================== */
+    const THEME_KEY = "wellhead_portal_theme_v1";
+    const DEBUG_KEY = "wellhead_portal_debug_steps_v1";
+    const QUIZ_KEY  = "wellhead_portal_quiz_answers_v1";
+
+    function applyTheme(mode) {
+      const root = document.documentElement;
+      const label = document.getElementById("themeLabel");
+      const icon = document.getElementById("themeIcon");
+      if (mode === "light") {
+        root.setAttribute("data-theme", "light");
+        label.textContent = "浅色";
+        icon.textContent = "☀";
+      } else if (mode === "dark") {
+        root.setAttribute("data-theme", "dark");
+        label.textContent = "深色";
+        icon.textContent = "☾";
+      } else {
+        root.removeAttribute("data-theme");
+        label.textContent = "自动";
+        icon.textContent = "◐";
+      }
+    }
+
+    function initTheme() {
+      let saved = "auto";
+      try {
+        saved = localStorage.getItem(THEME_KEY) || "auto";
+      } catch (e) {}
+      applyTheme(saved);
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") || "auto";
+      const next = cur === "auto" ? "dark" : (cur === "dark" ? "light" : "auto");
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      applyTheme(next);
+    }
+
+    /* =====================================================================
+     * 2. 全链路 6 大模块知识树与真实源码映射数据
+     * ===================================================================== */
+    const KNOWLEDGE_PARTS = [
+      {
+        id: "part1",
+        tag: "第 1 部分",
+        title: "电子电路与 STM32 底座",
+        subtitle: "工业供电防护、STM32F407VET6 资源分配、内部与外部 Flash 分区契约",
+        colorVar: "--primary",
+        nodes: [
+          {
+            title: "工业 24V 供电与三级防护",
+            badge: "硬件底座",
+            analogy: "就像给房子大门装上防盗门（防反接二极管）、避雷针（TVS 瞬态抑制）和稳压器（DC-DC 降压），确保现场电源接反或有浪涌时不会烧毁主板。",
+            formula: "24V DC 输入 → 防反接 + TVS → LM2596/DC-DC 降为 5V → AMS1117-3.3 / Buck 稳压 3.3V；数字地与模拟地单点共地。",
+            files: [
+              { path: "05_Hardware_PCB/01_完整硬件电路设计说明与分模块原理图规范.md", funcs: ["电源防反接/TVS/Buck 分模块规范"] },
+              { path: "01_Docs_Planning/00_毕设总规划_引脚表与采购清单.md", funcs: ["STM32F407VET6 引脚分配总表"] }
+            ]
+          },
+          {
+            title: "STM32F407VET6 内部 Flash 分区契约",
+            badge: "Boot/App 解耦",
+            analogy: "把 512KB 内部仓库用防火墙隔成两间：前 32KB 是只读门卫室（Bootloader），后 480KB 是主办公区（App），装修办公室绝对不会动到门卫室。",
+            formula: "Bootloader: 0x08000000 ~ 0x08007FFF (Sector 0~1, 32KB)；App: 0x08008000 ~ 0x0807FFFF (Sector 2~7, 480KB)。",
+            files: [
+              { path: "04_Firmware_STM32/Common/shared_flash_map.h", funcs: ["INT_FLASH_BOOT_ADDR", "INT_FLASH_APP_ADDR", "OtaMeta_t"] },
+              { path: "04_Firmware_STM32/Wellhead_Bootloader/STM32F407VETX_BOOT.ld", funcs: ["Bootloader 链接脚本 (32KB)"] },
+              { path: "04_Firmware_STM32/Wellhead_App/STM32F407VETX_APP.ld", funcs: ["App 链接脚本 (偏移 0x8000)"] }
+            ]
+          },
+          {
+            title: "板级外设初始化与主启动流程",
+            badge: "Core 启动",
+            analogy: "相当于工厂每天开工前的总检流程：先通电稳时钟，再开串口、SPI、I2C、看门狗，最后让 FreeRTOS 调度器接管流水线。",
+            formula: "HSE 8MHz → PLL 168MHz 主频；APB1 = 42MHz / APB2 = 84MHz；SysTick 与 NVIC 优先级分组 NVIC_PRIORITYGROUP_4。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Core/Src/main.c", funcs: ["main()", "SCB->VTOR 重定向"] },
+              { path: "04_Firmware_STM32/Wellhead_App/Core/Src/board_init.c", funcs: ["时钟与外设统一初始化"] },
+              { path: "04_Firmware_STM32/Wellhead_App/Core/Src/stm32f4xx_it.c", funcs: ["中断服务入口转发"] }
+            ]
+          },
+          {
+            title: "DS3231 高精度 RTC 与掉电参数区",
+            badge: "时间基准",
+            analogy: "每条井口数据都必须盖上准确的“邮戳”。断网 3 天后补传，服务器依然能按 DS3231 的 Unix 时间戳把历史曲线严丝合缝地画回原位。",
+            formula: "I2C 0x68 温补晶振 RTC (±2ppm)；系统配置参数保存于 W25Q64 0x00401000 (4KB)，带 Magic 与 CRC32 校验。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_ds3231.c", funcs: ["BSP_DS3231_Init()", "BSP_DS3231_GetUnixTime()", "BSP_DS3231_SetUnixTime()"] },
+              { path: "04_Firmware_STM32/Wellhead_App/Middleware/sys_config.c", funcs: ["SysConfig_LoadDefault()", "SysConfig_Init()", "SysConfig_Save()", "SysConfig_GetCopy()"] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "part2",
+        tag: "第 2 部分",
+        title: "4 路工业感知与 ≤1% FS 精度",
+        subtitle: "4~20mA 压力、PT100 三线制温度、PC817 阀门开关量、RS485 Modbus RTU 流量",
+        colorVar: "--accent",
+        nodes: [
+          {
+            title: "4~20mA 压力采集（150Ω vs 250Ω + ADS1115）",
+            badge: "模拟量",
+            analogy: "把电流比作水管里的水流，150Ω 精密电阻就是“水压计”：20mA 流过产生 3.0V 压降，既不超过 STM32/ADS1115 的 3.3V 安全天花板，又能吃满量程提升分辨率。",
+            formula: "V = I × 150Ω：4mA→0.60V，20mA→3.00V；若用 250Ω 则 20mA→5.00V（超 3.3V 供电）。ADS1115 16-bit ±4.096V 增益下 1 LSB = 0.125mV；<3.6mA 判为断线。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_ads1115.c", funcs: ["BSP_ADS1115_Init()", "BSP_ADS1115_ReadCurrentMa()", "BSP_ADS1115_ReadPressure()", "ads_unlock()"] }
+            ]
+          },
+          {
+            title: "PT100 三线制测温（430Ω 参考电阻 + MAX31865）",
+            badge: "RTD 测温",
+            analogy: "长导线自身有电阻会偷偷“虚增”温度，三线制多牵一根同规格导线让 MAX31865 自动相减抵消；430Ω 参考电阻就像选一把量程刚好的尺子。",
+            formula: "R_ref = 430Ω (0.1% 精密低温漂)；RTD 电阻比率 → Callendar-Van Dusen 公式换算摄氏温度；内置开路/短路故障检测。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_max31865.c", funcs: ["BSP_MAX31865_Init()", "BSP_MAX31865_ReadTemp()"] }
+            ]
+          },
+          {
+            title: "阀门开关量（PC817 光耦隔离 + 20ms 消抖）",
+            badge: "开关量",
+            analogy: "PC817 是用一束光隔开 24V 工业强电和 3.3V 单片机弱电的“隔空传话筒”；20ms 消抖则像等电梯门完全停稳再读状态，滤掉触点弹跳毛刺。",
+            formula: "24V 干接点/限位开关 → 限流电阻 → PC817 LED；副边上拉到 3.3V 进 GPIO，连续 20ms 电平稳定才更新有效阀门状态。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_valve.c", funcs: ["BSP_Valve_Init()", "BSP_Valve_ReadDebounced()"] }
+            ]
+          },
+          {
+            title: "RS485 Modbus RTU 流量读取（UART_FLAG_TC）",
+            badge: "总线仪表",
+            analogy: "RS485 是单车道对讲机，说完话必须等最后一个字彻底飘出话筒（TC 移位完成）才能松开按键切换成听筒，否则最后一个字节会被咔嚓剪断。",
+            formula: "功能码 0x03 读保持寄存器；发送完等待 UART_FLAG_TC 置位再拉低 DE/RE；帧尾 CRC16 多项式 0xA001，低字节在前、高字节在后。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_rs485_modbus.c", funcs: ["BSP_RS485_Init()", "BSP_RS485_IRQHandler()", "BSP_RS485_ReadFlow()"] },
+              { path: "04_Firmware_STM32/Wellhead_App/Middleware/crc_utils.c", funcs: ["CRC16_Modbus()"] }
+            ]
+          },
+          {
+            title: "传感器采集任务与本地 OLED 实时刷新",
+            badge: "RTOS 任务",
+            analogy: "采集任务像质检员按周期巡检 4 路仪表并盖上时间戳打包入队；UI 任务像值班室小屏幕，只读取最新快照不阻塞高速采样。",
+            formula: "周期默认 5s（支持云端 MQTT 下发动态修改）；结构体 WellRecord_t 固定 64 字节，便于直接落盘 W25Q64。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/App_Tasks/task_sensor.c", funcs: ["task_sensor_entry()", "sensor_enqueue_record()"] },
+              { path: "04_Firmware_STM32/Wellhead_App/App_Tasks/task_ui.c", funcs: ["task_ui_entry()"] },
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_oled.c", funcs: ["BSP_OLED_Init()", "BSP_OLED_RefreshScreen()"] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "part3",
+        tag: "第 3 部分",
+        title: "双链路 MQTT 与 W25Q64 断网零丢包",
+        subtitle: "W5500 有线以太网 / ESP32-C3 Wi-Fi 主备容灾、MQTT 协议封装、环形 Flash 缓存",
+        colorVar: "--primary",
+        nodes: [
+          {
+            title: "W5500 + ESP32-C3 双链路主备容灾",
+            badge: "网络抽象层",
+            analogy: "好比给快递员配了两条路：平时优先走高速（W5500 有线以太网，低延迟抗干扰），高速封路（拔网线）自动切省道（ESP32-C3 Wi-Fi），通车后自动切回高速。",
+            formula: "NetMgr 统一向上暴露 Send/Recv/Close；检测 W5500 PHY Link 状态，断线立即切 ESP32-C3 AT TCP 链路并定期回切探活。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Middleware/net_manager.c", funcs: ["NetMgr_Init()", "NetMgr_Send()", "NetMgr_Recv()", "NetMgr_Close()"] },
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_w5500.c", funcs: ["BSP_W5500_Init()", "BSP_W5500_IsPhyLinkUp()", "BSP_W5500_TcpConnect()"] },
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_esp32c3.c", funcs: ["BSP_ESP32_Init()", "BSP_ESP32_IRQHandler()", "BSP_ESP32_ConnectWiFi()", "BSP_ESP32_TcpConnect()"] }
+            ]
+          },
+          {
+            title: "手搓轻量 MQTT 3.1.1 客户端与变长编码",
+            badge: "协议栈",
+            analogy: "不背臃肿的第三方大包，自己用 C 手写精简 MQTT 收发引擎，省下宝贵 RAM，连 Remaining Length 拆包粘包都牢牢攥在手里。",
+            formula: "Remaining Length 每字节低 7 位存数值，bit7=1 表示后接字节（最多 4 字节，支持 256MB）；主题含遥测上报、历史补传、config/ota 下发与 ACK。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Middleware/mqtt_client.c", funcs: ["mqtt_peek_frame()", "MQTT_Connect()", "MQTT_Subscribe()", "MQTT_Publish()", "MQTT_Ping()", "MQTT_Poll()", "MQTT_FormatTelemetryJson()", "MQTT_ParseConfigJson()", "MQTT_ParseOtaJson()"] }
+            ]
+          },
+          {
+            title: "W25Q64 底层驱动（4KB 扇区擦除 / 256B 页写）",
+            badge: "SPI Flash",
+            analogy: "NOR Flash 像一块只能把白纸（1）涂黑（0）的写字板，想把黑字擦回白纸（1）不能单擦一个字，必须整块 4KB 一起擦干净。",
+            formula: "总容量 8MB (0x00000000~0x007FFFFF)；Sector = 4096B，Page = 256B；跨页写入必须拆分边界，擦写前发 0x06 Write Enable。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_w25q64.c", funcs: ["BSP_W25Q64_Init()", "BSP_W25Q64_ReadID()", "BSP_W25Q64_EraseSector()", "BSP_W25Q64_WritePage()", "BSP_W25Q64_WriteBuffer()"] }
+            ]
+          },
+          {
+            title: "断网环形队列 RingCache 与掉电元数据",
+            badge: "零丢包引擎",
+            analogy: "像一条头尾相接的 4MB 回转寿司传送带：断网时数据依次放上带子，指针单独记在 0x00400000 账本扇区，断电重启也不忘吃到第几盘。",
+            formula: "缓存区: 0x00000000 (4MB) / 64B = 65,536 条；5s 周期可离线缓存 65536×5÷3600 ≈ 91.02 小时；元数据区: 0x00400000 (4KB)。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Middleware/ring_cache.c", funcs: ["RingCache_Init()", "RingCache_Push()", "RingCache_Pop()", "RingCache_Count()", "cache_save_meta_locked()"] },
+              { path: "04_Firmware_STM32/Wellhead_App/App_Tasks/task_comm.c", funcs: ["task_comm_entry()", "comm_handle_config_cmd()", "comm_handle_ota_cmd()"] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "part4",
+        tag: "第 4 部分",
+        title: "FreeRTOS 72h 防死机与防变砖 OTA",
+        subtitle: "EventGroup + IWDG 联锁看门狗、静态内存防碎片、SCB->VTOR、HTTP Range 206、CRC32 拒刷",
+        colorVar: "--warning",
+        nodes: [
+          {
+            title: "EventGroup + IWDG 独立看门狗防死机",
+            badge: "72h 稳定性",
+            analogy: "不是谁都可以随便摸狗（喂狗），而是每个工人（传感器/通信/UI 任务）都必须在签到簿（EventGroup）按手印，全部到齐监控任务才去喂狗。",
+            formula: "IWDG 由独立 LSI (~32kHz) 驱动，主时钟停振仍可复位；监控任务同时打印栈高水位（High Water Mark）定位潜在栈溢出。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/App_Tasks/task_monitor.c", funcs: ["task_monitor_entry()", "monitor_log_health()"] }
+            ]
+          },
+          {
+            title: "杜绝 malloc 碎片化与线程安全设计",
+            badge: "内存安全",
+            analogy: "频繁向图书馆借大小不一的桌子并随机归还，久而久之剩下很多小缝隙拼不出一张大桌；工业 72h 固件宁可用固定大小的静态槽位。",
+            formula: "FreeRTOS 关键队列/缓存采用静态分配或固定块；共享参数与 Flash 访问加互斥锁/临界区保护，避免竞态条件。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Middleware/sys_config.c", funcs: ["lock_cfg()", "unlock_cfg()", "SysConfig_GetCopy()"] },
+              { path: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_w25q64.c", funcs: ["flash_unlock()"] }
+            ]
+          },
+          {
+            title: "OTA 分片下载（HTTP Range 206 + 断点续传）",
+            badge: "空中升级",
+            analogy: "把 200KB 固件像搬砖一样每次只搬 2KB（HTTP Range 206），边搬边记账（dl_offset）存进外部 Flash 暂存区，哪怕搬一半断网，下次直接接着搬。",
+            formula: "暂存区: W25Q64 0x00700000 (512KB)；元数据: 0x007FF000；下载完成后计算整包 IEEE CRC32，通过才置位 OTA_FLAG_READY。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_App/Middleware/ota_downloader.c", funcs: ["OTA_Execute()", "ota_download_chunk()", "ota_kick_wdg()", "ota_notify()"] },
+              { path: "04_Firmware_STM32/Wellhead_App/Middleware/crc_utils.c", funcs: ["CRC32_Init()", "CRC32_Update()", "CRC32_Final()", "CRC32_Calc()"] }
+            ]
+          },
+          {
+            title: "Bootloader 安全验签拒刷与 SCB->VTOR 跳转",
+            badge: "防变砖核心",
+            analogy: "换新发动机前先核对防伪码（fw_crc32 + meta_crc32），假货/残缺货直接亮红灯拒装并继续开旧车；装好新车后把方向盘指向新驾驶舱（VTOR）。",
+            formula: "跳转四步：1) 校验栈顶 ∈ [0x20000000, 0x20020000]；2) 关中断/HAL_DeInit/清 SysTick；3) __set_MSP；4) 跳转 Reset_Handler。App 首行设 SCB->VTOR = 0x08008000U。",
+            files: [
+              { path: "04_Firmware_STM32/Wellhead_Bootloader/Core/Src/main.c", funcs: ["main()", "ota_process_if_needed()", "jump_to_app()"] },
+              { path: "04_Firmware_STM32/Wellhead_Bootloader/Core/Src/boot_crc32.c", funcs: ["Boot 独立 IEEE CRC32 校验"] },
+              { path: "04_Firmware_STM32/Wellhead_Bootloader/Core/Src/boot_w25q64.c", funcs: ["Boot 独立 W25Q64 读取"] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "part5",
+        tag: "第 5 部分",
+        title: "后端服务与 SWPU SCADA 大屏",
+        subtitle: "内置轻量 MQTT Broker、FastAPI + SQLite + WebSocket、离线 ECharts 监控大屏",
+        colorVar: "--success",
+        nodes: [
+          {
+            title: "内置零依赖 mini_mqtt_broker.py",
+            badge: "消息总线",
+            analogy: "不用折腾复杂安装部署，直接自带一个 Python 版“邮局”，STM32 节点、模拟器和 FastAPI 后端插上电就能互通消息。",
+            formula: "默认监听 TCP 1883；支持 MQTT 3.1.1 CONNECT/PUBLISH/SUBSCRIBE/PINGREQ 路由转发与多客户端在线管理。",
+            files: [
+              { path: "06_Server_Web/mini_mqtt_broker.py", funcs: ["内置轻量 MQTT Broker"] },
+              { path: "06_Server_Web/start_all.ps1", funcs: ["一键启动 Broker + FastAPI 后端"] }
+            ]
+          },
+          {
+            title: "FastAPI 后端、SQLite 持久化与 WebSocket 推送",
+            badge: "核心服务端",
+            analogy: "像总调度室的数据库主管：一边把 MQTT 遥测存入 SQLite，一边通过 WebSocket 把最新数字毫秒级推给所有打开的浏览器大屏。",
+            formula: "接口：/api/status、/api/history、/api/export/csv、/api/config、/api/ota/upload；区分 is_history 补传避免覆盖大屏最新实时值。",
+            files: [
+              { path: "06_Server_Web/server.py", funcs: ["init_db()", "db_insert_telemetry()", "_handle_telemetry_message()", "on_mqtt_message()", "api_status()", "api_history()", "api_export_csv()", "api_update_config()", "api_ota_upload()"] }
+            ]
+          },
+          {
+            title: "离线 SCADA 大屏与软件模拟器 / E2E 验收",
+            badge: "可视化与验证",
+            analogy: "没有真机也能先用 sim_node.py 假扮井口节点跑通全链路，再通过 test_e2e_acceptance.py 一键验收断网补传与 OTA 坏包拒刷。",
+            formula: "静态资源本地化：echarts.min.js + tailwindcss.min.js，答辩现场断外网依然秒开大屏。",
+            files: [
+              { path: "06_Server_Web/static/index.html", funcs: ["SWPU SCADA 实时监测大屏"] },
+              { path: "06_Server_Web/sim_node.py", funcs: ["井场节点 Python 仿真客户端"] },
+              { path: "06_Server_Web/test_e2e_acceptance.py", funcs: ["端到端自动化验收测试"] }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const DEBUG_STEPS = [
+      { step: 1, title: "上电前断电测短路 + 万用表核对 24V/5V/3.3V", desc: "先测电源对地阻值，确认无桥接短路；空载上电确认 3.3V 纹波正常、无芯片发烫。", file: "05_Hardware_PCB/01_完整硬件电路设计说明与分模块原理图规范.md" },
+      { step: 2, title: "SWD 下载 Bootloader 与 App 合并镜像，确认串口开机日志", desc: "烧录 Wellhead_Full_Image.bin，USART1 115200 应依次打印 Bootloader 启动、校验 OTA 标志、跳转 0x08008000。", file: "04_Firmware_STM32/release/Wellhead_Full_Image.bin" },
+      { step: 3, title: "I2C 扫地址核验 ADS1115 (0x48) 与 DS3231 (0x68)", desc: "确保 4.7kΩ 上拉到位；若总线被从机拉死，触发 ads_unlock()/rtc_unlock() 的 9 脉冲恢复。", file: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_ads1115.c" },
+      { step: 4, title: "4~20mA 电流源三点标定（4 / 12 / 20mA）", desc: "核对 150Ω 采样压降 0.6V / 1.8V / 3.0V，计算线性度误差确保 ≤1% FS，拔线测试 <3.6mA 断线报警。", file: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_ads1115.c" },
+      { step: 5, title: "PT100 标准电阻箱与 PC817 开关量联调", desc: "接入 100Ω 核对 0°C、138.5Ω 核对 100°C；轻触/快按限位开关确认 20ms 消抖无误跳。", file: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_max31865.c" },
+      { step: 6, title: "RS485 Modbus Slave 工具联调流量计帧", desc: "抓包核对功能码 0x03、低字节在前的 CRC16，重点确认最后一字节无截断（UART_FLAG_TC 生效）。", file: "04_Firmware_STM32/Wellhead_App/Drivers_BSP/bsp_rs485_modbus.c" },
+      { step: 7, title: "W5500 拔网线演练 ESP32-C3 Wi-Fi 容灾切换", desc: "插回网线后观察 NetMgr 状态自动回切有线；双向核对 MQTT 上报与 config 动态改周期。", file: "04_Firmware_STM32/Wellhead_App/Middleware/net_manager.c" },
+      { step: 8, title: "断网 5 分钟缓存 → 恢复网络自动补传验证", desc: "观察 RingCache_Count() 递增且重启不丢；恢复后 server.py 按原时间戳补齐历史曲线，零缺口。", file: "04_Firmware_STM32/Wellhead_App/Middleware/ring_cache.c" },
+      { step: 9, title: "OTA 正常升级 + 故意篡改 CRC32 拒刷防变砖演练", desc: "先上传 well_v1.1.0.bin 验证版本号刷新；再勾坏包注入，确认 Bootloader 置 OTA_FLAG_REJECT 并安全回旧版本。", file: "04_Firmware_STM32/Wellhead_Bootloader/Core/Src/main.c" }
+    ];
+
+    /* =====================================================================
+     * 3. 20 题答辩高频技术自测题库
+     * ===================================================================== */
+    const QUIZ_QUESTIONS = [
+      {
+        id: 1, tag: "模拟感知", file: "bsp_ads1115.c",
+        q: "本项目 4~20mA 压力变送器回路选择 150Ω 精密采样电阻，而不是工业上常见的 250Ω，最核心的原因是什么？",
+        options: [
+          "150Ω 电阻发热量更低，不需要考虑 0.1% 精度",
+          "20mA × 250Ω = 5.0V，超过 3.3V 系统与 ADS1115 单端输入安全上限；而 20mA × 150Ω = 3.0V 刚好留出裕量",
+          "250Ω 会导致 4~20mA 变送器无法启动工作",
+          "150Ω 可以把电流信号直接变成 Modbus 数字信号"
+        ],
+        answer: 1,
+        exp: "在 3.3V 供电的 STM32/ADS1115 系统中，输入引脚严禁长期承受 5V 电压。用 250Ω 时满量程 20mA 会产生 5.0V 压降，存在过压损坏风险；改用 150Ω 后，4~20mA 对应 0.6V~3.0V，既安全又充分利用了量程动态范围。"
+      },
+      {
+        id: 2, tag: "模拟感知", file: "bsp_max31865.c",
+        q: "采用 MAX31865 + 三线制 PT100 测温时，硬件参考电阻 R_ref 选为 430Ω（0.1% 精密），其主要作用是什么？",
+        options: [
+          "用作限流保护电阻，防止 24V 倒灌烧毁单片机",
+          "与 PT100（约 100~200Ω）形成 2~4 倍黄金比例，兼顾高分辨率与工业宽温区不饱和",
+          "抵消 Wi-Fi 天线的 50Ω 阻抗失配",
+          "给 SPI 时钟线提供上拉偏置"
+        ],
+        answer: 1,
+        exp: "MAX31865 通过比例法测量 R_RTD / R_REF，不依赖绝对基准电压漂移。PT100 官方数据手册推荐使用 400Ω~430Ω 参考电阻，选 430Ω 可让 -50°C~300°C 甚至更高温度区间都处于最佳线性与 ADC 分辨率范围。"
+      },
+      {
+        id: 3, tag: "开关量隔离", file: "bsp_valve.c",
+        q: "井口阀门限位开关输入为什么要经过 PC817 光耦隔离，并且软件做 20ms 消抖？",
+        options: [
+          "PC817 用来放大 4~20mA 信号，20ms 消抖用来降低功耗",
+          "光耦通过“电-光-电”物理隔离 24V 现场强电与共模浪涌，20ms 消抖滤除机械触点闭合瞬间的毫秒级弹跳",
+          "光耦可以让 GPIO 支持 I2C 通信，20ms 是 I2C 时钟周期",
+          "PC817 只在 OTA 升级时起作用"
+        ],
+        answer: 1,
+        exp: "工业现场 24V 线路常伴随感性负载电弧和地电位差，PC817 实现电气隔离保护 3.3V 主控；同时机械微动开关通断瞬间会产生 5~15ms 抖动，连续确认 20ms 稳定才能避免误报阀门开关次数。"
+      },
+      {
+        id: 4, tag: "RS485 总线", file: "bsp_rs485_modbus.c",
+        q: "RS485 半双工发送完 Modbus 请求帧后，为什么必须等待 UART_FLAG_TC 置位再拉低 DE/RE 切换为接收态，而不能只等 TXE？",
+        options: [
+          "TXE 是接收缓冲区非空标志，与发送无关",
+          "TXE 仅表示数据寄存器已空（最后一字节刚进移位寄存器），此时拉低 DE 会截断正在线上发送的最后 1 个字节",
+          "TC 置位会自动完成 CRC16 校验",
+          "STM32F407 的 USART 不支持 TXE 标志"
+        ],
+        answer: 1,
+        exp: "发送缓冲区（TXE=1）空了，不代表最后一个字节的 8 位数据+停止位已经完全移出 TX 引脚。只有传输完成标志 TC=1 才说明总线上所有位都已发完，此时切回接收模式才不会丢掉校验尾字节。"
+      },
+      {
+        id: 5, tag: "双链路容灾", file: "net_manager.c",
+        q: "本项目采用 W5500 有线以太网与 ESP32-C3 Wi-Fi 双链路主备架构，以下哪种切换策略最合理？",
+        options: [
+          "随机选一条链路发数据，哪条快用哪条",
+          "平时优先使用 W5500 有线链路；检测到 PHY Link 断开或连续通信失败时切换 ESP32-C3 备用，并定期探测有线恢复后自动回切",
+          "只有重启单片机才能切换网络链路",
+          "Wi-Fi 永远作为主链路，有线仅用于烧录程序"
+        ],
+        answer: 1,
+        exp: "井场环境下有线以太网（W5500）抗电磁干扰和延迟表现优于 Wi-Fi，因此作为主链路；当网线脱落或交换机故障时由 NetMgr 无缝切到 ESP32-C3，保证在线率并支持恢复回切。"
+      },
+      {
+        id: 6, tag: "MQTT 协议", file: "mqtt_client.c",
+        q: "MQTT 固定报头中的 Remaining Length（剩余长度）采用什么编码方式？",
+        options: [
+          "固定 2 字节大端无符号整数",
+          "变长字节编码：每字节低 7 位存数值，最高位 bit7=1 表示后面还有字节（最多 4 字节）",
+          "ASCII 十进制字符串以换行符结尾",
+          "IEEE 754 单精度浮点数"
+        ],
+        answer: 1,
+        exp: "MQTT 3.1.1 为了兼顾极短报文（如 2 字节心跳）和超长报文，使用 base-128 变长编码。1 字节可表示 0~127，4 字节最大可表示 268,435,455 字节（约 256MB）。"
+      },
+      {
+        id: 7, tag: "外部 Flash", file: "bsp_w25q64.c",
+        q: "向 W25Q64 外部 SPI Flash 写入数据时，以下哪条硬件特性约束最容易导致初学者数据写乱？",
+        options: [
+          "W25Q64 只能从 0 写成 1，不能从 1 写成 0",
+          "W25Q64 写入只能把位从 1 变为 0；要将 0 恢复为 1 必须按 4KB 扇区整块擦除，且单次页编程不能跨 256B 页边界",
+          "每次写入前必须先重启 STM32",
+          "W25Q64 不支持 SPI 模式 0"
+        ],
+        answer: 1,
+        exp: "NOR Flash 的物理特性决定了编程（Program）只能拉低 bit（1→0），若跨 256B 页边界不拆包，超出的字节会回卷覆盖本页开头；擦除（Erase）最小粒度是 4KB 扇区（0x20 指令）。"
+      },
+      {
+        id: 8, tag: "断网缓存", file: "shared_flash_map.h",
+        q: "为什么 RingCache 环形队列的读写指针元数据要单独存放在 0x00400000 扇区，而不是和数据区混放？",
+        options: [
+          "因为 STM32 不能读取 0x00000000 开头的数据",
+          "避免擦除数据扇区时误伤读写指针，并可在掉电重启后精确恢复队头/队尾位置实现断电续传",
+          "为了把 W25Q64 容量扩大一倍",
+          "只有 0x00400000 扇区支持读取操作"
+        ],
+        answer: 1,
+        exp: "将数据区（0x00000000, 4MB）和元数据区（0x00400000, 4KB）按扇区物理隔离，符合 NOR Flash 按 4KB 擦除的约束；元数据带 Magic 和校验，上电即可准确恢复未补传的记录数量与位置。"
+      },
+      {
+        id: 9, tag: "断网缓存", file: "ring_cache.c",
+        q: "本项目 W25Q64 缓存区为 4MB，单条遥测记录 WellRecord_t 为 64 字节。按默认 5 秒采样一次计算，断网最多可缓存多久？",
+        options: [
+          "约 9 小时",
+          "约 24 小时",
+          "约 91 小时（超过 3.7 天）",
+          "约 365 天"
+        ],
+        answer: 2,
+        exp: "4MB = 4 × 1024 × 1024 = 4,194,304 字节；4,194,304 ÷ 64 = 65,536 条记录；按 5s/条计算：65,536 × 5 ÷ 3600 ≈ 91.02 小时。完全满足 72 小时以上断网零丢包指标。"
+      },
+      {
+        id: 10, tag: "RTOS 可靠性", file: "task_monitor.c",
+        q: "为什么采用“FreeRTOS EventGroup + IWDG 独立看门狗”比在空闲任务或定时器中断里直接喂狗更安全？",
+        options: [
+          "中断里不能调用任何寄存器写操作",
+          "若在中断或单一任务里喂狗，当采集或通信任务已经死锁卡死时狗仍会被喂饱；EventGroup 要求全部关键任务周期报活，任一卡死就拒喂并触发硬件复位",
+          "EventGroup 可以让看门狗永不复位",
+          "这样可以省略晶振电路"
+        ],
+        answer: 1,
+        exp: "联合看门狗机制真正监控的是“全业务链路活性”：每个任务完成一轮循环后置位各自的事件位，task_monitor 只有在所有位都置位时才喂狗并清零标志位，杜绝“假活真死”。"
+      },
+      {
+        id: 11, tag: "内存管理", file: "sys_config.c",
+        q: "在需要连续运行 72 小时甚至数月的嵌入式固件中，为什么应尽量避免频繁动态调用 malloc() / free()？",
+        options: [
+          "STM32 硬件不支持指针运算",
+          "长期频繁申请释放不同大小的内存块会产生堆内存碎片（Heap Fragmentation），导致剩余总空间够但申请不到连续大块而死机",
+          "malloc() 会自动擦除内部 Flash",
+          "free() 会导致 SPI 时钟分频改变"
+        ],
+        answer: 1,
+        exp: "MCU 没有 MMU（内存管理单元），无法重映射物理页来消除碎片。工业级固件优先采用静态全局数组、固定大小消息队列或池化管理，从根源上保证长期运行内存确定性。"
+      },
+      {
+        id: 12, tag: "Boot/OTA", file: "main.c",
+        q: "App 程序链接在 0x08008000 地址时，必须在启动早期执行 SCB->VTOR = 0x08008000U，如果不设置会怎样？",
+        options: [
+          "App 主函数完全无法运行第一行代码",
+          "一旦发生 SysTick 或外设中断，CPU 仍会去 0x08000000（Bootloader 区域）找中断向量表，极易跑飞进入 HardFault",
+          "W5500 的 MAC 地址会变成全零",
+          "OLED 屏幕会倒置显示"
+        ],
+        answer: 1,
+        exp: "Cortex-M4 默认从 0x00000000（映射到 0x08000000）读取中断向量表。如果 App 未通过 SCB->VTOR 重定向向量表基址，开中断后就会错误执行 Bootloader 的旧中断服务程序导致崩溃。"
+      },
+      {
+        id: 13, tag: "Boot/OTA", file: "Wellhead_Bootloader/Core/Src/main.c",
+        q: "Bootloader 从 0x08000000 安全跳转到 App (0x08008000) 前，必须执行的标准动作不包含以下哪一项？",
+        options: [
+          "检查 App 首字（主栈指针 MSP）是否落在合法 SRAM 区间 (0x20000000~0x20020000)",
+          "关闭全局中断、复位已用外设、清零 SysTick",
+          "调用 __set_MSP() 切换到 App 栈顶，再以函数指针跳转到 App+4 的 Reset_Handler",
+          "在跳转前把 Bootloader 所在 Sector 0 整片擦除"
+        ],
+        answer: 3,
+        exp: "Bootloader 必须永久保留用于下次 OTA 与救砖，绝对不能擦除 Sector 0！标准跳转只需验栈顶、关中断清现场、切换 MSP、跳 Reset_Handler 即可。"
+      },
+      {
+        id: 14, tag: "Boot/OTA", file: "shared_flash_map.h",
+        q: "在 OtaMeta_t 元数据结构体中，为什么同时存有 fw_crc32 和 meta_crc32 两个 IEEE CRC32 字段？",
+        options: [
+          "只是为了凑够结构体 4 字节对齐",
+          "fw_crc32 保护固件镜像本身防网络传输/存储损坏；meta_crc32 保护元数据字段防写入瞬间突然掉电导致写半截脏标志",
+          "一个用于 Wi-Fi，一个用于以太网",
+          "Bootloader 只校验其中任意一个"
+        ],
+        answer: 1,
+        exp: "双重 CRC32 校验形成了完整的原子性防护：哪怕升级标志扇区在更新过程中掉电只写了一半，Bootloader 验算 meta_crc32 不通过也会判定元数据无效，拒刷变砖并稳稳运行旧 App。"
+      },
+      {
+        id: 15, tag: "OTA 传输", file: "ota_downloader.c",
+        q: "STM32 OTA 下载器请求 HTTP 服务器固件时使用 Range: bytes=start-end 请求头（期望返回 206 Partial Content），有什么工程优势？",
+        options: [
+          "能让 HTTP 协议自动加密固件",
+          "每次仅接收一个小分片即可落盘 W25Q64，极大降低 RAM 占用，并且弱网断开后可从 dl_offset 处断点续传",
+          "绕过 IEEE CRC32 校验加快启动",
+          "可以把固件直接写进单片机寄存器"
+        ],
+        answer: 1,
+        exp: "STM32F407VET6 SRAM 仅 192KB（主 SRAM 128KB），不可能一次性把几百 KB 固件放进内存。HTTP 206 分片拉取既省内存又天然支持断点续传。"
+      },
+      {
+        id: 16, tag: "RS485 总线", file: "crc_utils.c",
+        q: "Modbus RTU 协议帧末尾的 2 字节 CRC16 校验码（多项式 0xA001）在串口线路上的发送顺序是什么？",
+        options: [
+          "高字节在前，低字节在后（与数据区大端一致）",
+          "低字节在前，高字节在后（小端序），这与寄存器数据本身大端序相反",
+          "只发低 8 位",
+          "由接收方决定顺序"
+        ],
+        answer: 1,
+        exp: "这是 Modbus RTU 最经典的踩坑点：保持寄存器数值按大端传输（高字节在前），但帧尾 CRC16 校验码规范规定低字节先发、高字节后发。"
+      },
+      {
+        id: 17, tag: "模拟感知", file: "bsp_ads1115.c",
+        q: "在 4~20mA 工业电流环标准中，为什么零点定在 4mA 而不是 0mA？",
+        options: [
+          "为了增大电阻功耗便于发热",
+          "区分“真实零量程（4mA）”与“线路断线/变送器掉电（0mA / <3.6mA）”，实现活零点故障自诊断",
+          "ADS1115 无法测量 0V 电压",
+          "因为 PT100 需要 4mA 恒流"
+        ],
+        answer: 1,
+        exp: "“活零点”是工业 4~20mA 的灵魂设计：正常最低压力也有 4mA 电流（压降 0.6V）；若采样电流跌破 3.6mA，上位机和节点能立刻判定传感器断线或掉电故障。"
+      },
+      {
+        id: 18, tag: "总线容错", file: "bsp_ads1115.c",
+        q: "当 ADS1115 或 DS3231 共用 I2C 总线在传输中途 MCU 意外复位，从机可能一直拉低 SDA 导致总线死锁，常用软件恢复办法是什么？",
+        options: [
+          "把 SDA 永久设为推挽输出高电平",
+          "将 SCL/SDA 临时切为 GPIO 开漏，连续产生最多 9 个 SCL 时钟脉冲让从机释放 SDA，再发送一个 STOP 条件并重新初始化 I2C",
+          "格式化 W25Q64 外部 Flash",
+          "切换 MQTT Broker 端口"
+        ],
+        answer: 1,
+        exp: "9 脉冲解锁法是工程界处理 I2C 挂死的标配，本项目在 ads_unlock() 与 rtc_unlock() 中均有实现，确保从机释放总线后 I2C 恢复正常。"
+      },
+      {
+        id: 19, tag: "Flash 架构", file: "shared_flash_map.h",
+        q: "STM32F407VET6 内部 Flash 前几个扇区大小均为 16KB，本项目将 Bootloader 设为 32KB、App 从 0x08008000 开始，好处是什么？",
+        options: [
+          "正好对齐 Sector 2 的物理边界，Bootloader 刷写 App 时按 Sector 2~7 擦除，绝对不会误擦自身所在的 Sector 0~1",
+          "让 MCU 自动超频到 240MHz",
+          "可以直接省略链接脚本",
+          "减少 3.3V 供电纹波"
+        ],
+        answer: 0,
+        exp: "STM32F407 扇区分布为 Sector 0~3 各 16KB、Sector 4 为 64KB、Sector 5~7 各 128KB。将 Bootloader 固定在 Sector 0~1（32KB），既空间充足又完全按扇区对齐隔离。"
+      },
+      {
+        id: 20, tag: "后端设计", file: "server.py",
+        q: "断网恢复后，节点会批量上报带有 is_history=true 标记的缓存数据。后端 server.py 应该如何处理这些数据？",
+        options: [
+          "直接丢弃所有历史补传数据以免大屏跳变",
+          "照常写入 SQLite 历史表并按原采集时间戳排序参与历史曲线与 CSV 导出，但不盲目覆盖大屏当前最新的实时快照状态",
+          "把它当成 OTA 固件包写入 ota_files 目录",
+          "立即触发节点看门狗复位"
+        ],
+        answer: 1,
+        exp: "区分实时数据与历史补传（is_history）能同时保证两件事：1) SQLite 与曲线报表零缺口；2) SCADA 大屏顶部的实时压力/温度表盘不会因为旧数据补传而瞬间“时间倒流”。"
+      }
+    ];
+
+    /* =====================================================================
+     * 4. 状态管理与渲染函数
+     * ===================================================================== */
+    let activePartFilter = "all";
+    let activeQuizFilter = "all";
+    let debugDoneSet = new Set();
+    let quizAnswers = {}; // { [questionId]: selectedOptionIndex }
+
+    function loadPersistedState() {
+      try {
+        const d = JSON.parse(localStorage.getItem(DEBUG_KEY) || "[]");
+        if (Array.isArray(d)) debugDoneSet = new Set(d);
+      } catch (e) {}
+      try {
+        const q = JSON.parse(localStorage.getItem(QUIZ_KEY) || "{}");
+        if (q && typeof q === "object") quizAnswers = q;
+      } catch (e) {}
+    }
+
+    function saveDebugState() {
+      try { localStorage.setItem(DEBUG_KEY, JSON.stringify(Array.from(debugDoneSet))); } catch (e) {}
+    }
+
+    function saveQuizState() {
+      try { localStorage.setItem(QUIZ_KEY, JSON.stringify(quizAnswers)); } catch (e) {}
+    }
+
+    function switchTab(tab) {
+      const mapView = document.getElementById("viewMap");
+      const quizView = document.getElementById("viewQuiz");
+      const btnMap = document.getElementById("tabBtnMap");
+      const btnQuiz = document.getElementById("tabBtnQuiz");
+      if (tab === "map") {
+        mapView.classList.remove("hidden");
+        quizView.classList.add("hidden");
+        btnMap.classList.add("active");
+        btnQuiz.classList.remove("active");
+      } else {
+        mapView.classList.add("hidden");
+        quizView.classList.remove("hidden");
+        btnMap.classList.remove("active");
+        btnQuiz.classList.add("active");
+      }
+    }
+
+    function setPartFilter(partId) {
+      activePartFilter = partId;
+      renderPartFilterBar();
+      renderKnowledgeMap();
+    }
+
+    function renderPartFilterBar() {
+      const bar = document.getElementById("partFilterBar");
+      const items = [
+        { id: "all", label: "全部 6 部分" },
+        ...KNOWLEDGE_PARTS.map(p => ({ id: p.id, label: p.tag + " · " + p.title.slice(0, 6) })),
+        { id: "part6", label: "第 6 部分 · 9 步排错" }
+      ];
+      bar.innerHTML = items.map(it =>
+        `<button class="pill-btn ${activePartFilter === it.id ? "active" : ""}" onclick="setPartFilter('${it.id}')">${it.label}</button>`
+      ).join("");
+    }
+
+    function toggleDebugStep(stepNum) {
+      if (debugDoneSet.has(stepNum)) debugDoneSet.delete(stepNum);
+      else debugDoneSet.add(stepNum);
+      saveDebugState();
+      updateStats();
+      renderKnowledgeMap();
+    }
+
+    function resetDebugSteps() {
+      debugDoneSet.clear();
+      saveDebugState();
+      updateStats();
+      renderKnowledgeMap();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderKnowledgeMap() {
+      const container = document.getElementById("knowledgeContainer");
+      const kw = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      let html = "";
+
+      for (const part of KNOWLEDGE_PARTS) {
+        if (activePartFilter !== "all" && activePartFilter !== part.id) continue;
+        const matchedNodes = part.nodes.filter(n => {
+          if (!kw) return true;
+          const hay = [
+            part.title, part.subtitle, n.title, n.badge, n.analogy, n.formula,
+            ...n.files.map(f => f.path + " " + f.funcs.join(" "))
+          ].join(" ").toLowerCase();
+          return hay.includes(kw);
+        });
+        if (matchedNodes.length === 0) continue;
+
+        html += `
+          <div class="surface-card p-5">
+            <div class="part-header mb-4" style="border-color: var(${part.colorVar});">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="badge badge-primary">${escapeHtml(part.tag)}</span>
+                <h2 class="text-base sm:text-lg font-bold">${escapeHtml(part.title)}</h2>
+              </div>
+              <p class="text-xs sm:text-sm muted mt-1">${escapeHtml(part.subtitle)}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${matchedNodes.map(n => `
+                <article class="node-card flex flex-col gap-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="font-bold text-sm sm:text-base">${escapeHtml(n.title)}</h3>
+                    <span class="badge badge-accent">${escapeHtml(n.badge)}</span>
+                  </div>
+                  <div class="surface-soft p-3 text-xs sm:text-sm">
+                    <div class="font-semibold mb-1" style="color: var(--primary);">大白话类比</div>
+                    <div class="muted">${escapeHtml(n.analogy)}</div>
+                  </div>
+                  <div class="text-xs sm:text-sm">
+                    <div class="font-semibold mb-1" style="color: var(--warning);">核心公式 / 硬件参数</div>
+                    <div class="muted">${escapeHtml(n.formula)}</div>
+                  </div>
+                  <div class="mt-auto pt-2 border-t" style="border-color: var(--border);">
+                    <div class="font-semibold text-xs mb-2" style="color: var(--success);">真实源码文件与关键函数</div>
+                    <div class="space-y-1.5">
+                      ${n.files.map(f => `
+                        <div class="flex flex-col gap-1">
+                          <span class="code-chip">${escapeHtml(f.path)}</span>
+                          <div class="flex flex-wrap gap-1 pl-1">
+                            ${f.funcs.map(fn => `<span class="text-xs subtle">• <code>${escapeHtml(fn)}</code></span>`).join(" ")}
+                          </div>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                </article>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      // 第 6 部分：真机调试 9 步排错速查
+      if (activePartFilter === "all" || activePartFilter === "part6") {
+        const matchedSteps = DEBUG_STEPS.filter(s => {
+          if (!kw) return true;
+          return (s.title + " " + s.desc + " " + s.file).toLowerCase().includes(kw);
+        });
+        if (matchedSteps.length > 0) {
+          const pct = Math.round((debugDoneSet.size / DEBUG_STEPS.length) * 100);
+          html += `
+            <div class="surface-card p-5">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+                <div class="part-header" style="border-color: var(--success);">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="badge badge-success">第 6 部分</span>
+                    <h2 class="text-base sm:text-lg font-bold">真机调试 9 步排错速查清单</h2>
+                  </div>
+                  <p class="text-xs sm:text-sm muted mt-1">点击条目即可勾选打卡，进度自动保存于本地浏览器</p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-xs font-semibold">已完成 ${debugDoneSet.size}/9 (${pct}%)</span>
+                  <button class="pill-btn" onclick="resetDebugSteps()">清空勾选</button>
+                </div>
+              </div>
+              <div class="progress-track mb-4">
+                <div class="progress-fill" style="width: ${pct}%; background: var(--success);"></div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${matchedSteps.map(s => {
+                  const done = debugDoneSet.has(s.step);
+                  return `
+                    <div class="step-item ${done ? "done" : ""}" onclick="toggleDebugStep(${s.step})">
+                      <input type="checkbox" ${done ? "checked" : ""} onclick="event.stopPropagation(); toggleDebugStep(${s.step});" class="mt-1 accent-green-600 cursor-pointer" />
+                      <div class="min-w-0 flex-1">
+                        <div class="step-title text-sm font-bold">Step ${s.step} · ${escapeHtml(s.title)}</div>
+                        <div class="text-xs muted mt-1">${escapeHtml(s.desc)}</div>
+                        <div class="mt-2"><span class="code-chip">${escapeHtml(s.file)}</span></div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      if (!html) {
+        html = `<div class="surface-card p-8 text-center muted">没有找到匹配“${escapeHtml(kw)}”的知识点，请尝试换个关键词或点击清空。</div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function selectOption(qId, optIdx) {
+      if (Object.prototype.hasOwnProperty.call(quizAnswers, qId)) return; // 已作答锁定反馈
+      quizAnswers[qId] = optIdx;
+      saveQuizState();
+      updateStats();
+      renderQuiz();
+    }
+
+    function setQuizFilter(filter) {
+      activeQuizFilter = filter;
+      document.querySelectorAll("[data-qfilter]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-qfilter") === filter);
+      });
+      renderQuiz();
+    }
+
+    function resetQuiz() {
+      quizAnswers = {};
+      saveQuizState();
+      updateStats();
+      renderQuiz();
+    }
+
+    function updateStats() {
+      const totalNodes = KNOWLEDGE_PARTS.reduce((acc, p) => acc + p.nodes.length, 0);
+      document.getElementById("statNodeCount").textContent = `${totalNodes} 个节点`;
+      document.getElementById("statDebugProgress").textContent = `${debugDoneSet.size} / ${DEBUG_STEPS.length}`;
+
+      let answered = 0, correct = 0, wrong = 0;
+      for (const q of QUIZ_QUESTIONS) {
+        if (Object.prototype.hasOwnProperty.call(quizAnswers, q.id)) {
+          answered++;
+          if (quizAnswers[q.id] === q.answer) correct++;
+          else wrong++;
+        }
+      }
+      const acc = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+      document.getElementById("hdrScore").textContent = String(correct);
+      document.getElementById("quizAnswered").textContent = String(answered);
+      document.getElementById("quizCorrect").textContent = String(correct);
+      document.getElementById("quizWrong").textContent = String(wrong);
+      document.getElementById("quizAccuracy").textContent = `${acc}%`;
+      document.getElementById("quizProgressBar").style.width = `${Math.round((answered / QUIZ_QUESTIONS.length) * 100)}%`;
+
+      const badge = document.getElementById("quizRankBadge");
+      if (answered === 0) {
+        badge.className = "badge badge-primary";
+        badge.textContent = "待挑战";
+      } else if (answered < 20) {
+        badge.className = "badge badge-warning";
+        badge.textContent = `闯关中 · 当前正确率 ${acc}%`;
+      } else if (correct >= 18) {
+        badge.className = "badge badge-success";
+        badge.textContent = "答辩稳了 · 优秀等级";
+      } else if (correct >= 14) {
+        badge.className = "badge badge-accent";
+        badge.textContent = "良好掌握 · 建议回看错题";
+      } else {
+        badge.className = "badge badge-danger";
+        badge.textContent = "需巩固 · 建议配合代码地图复习";
+      }
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById("quizContainer");
+      const letters = ["A", "B", "C", "D"];
+      const filtered = QUIZ_QUESTIONS.filter(q => {
+        const answered = Object.prototype.hasOwnProperty.call(quizAnswers, q.id);
+        if (activeQuizFilter === "unanswered") return !answered;
+        if (activeQuizFilter === "wrong") return answered && quizAnswers[q.id] !== q.answer;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="surface-card p-8 text-center muted">当前筛选条件下暂无题目。</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(q => {
+        const answered = Object.prototype.hasOwnProperty.call(quizAnswers, q.id);
+        const picked = quizAnswers[q.id];
+        const isCorrect = answered && picked === q.answer;
+        return `
+          <div class="surface-card p-5">
+            <div class="flex items-center justify-between gap-2 flex-wrap mb-3">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="badge badge-primary">第 ${q.id} 题</span>
+                <span class="badge badge-accent">${escapeHtml(q.tag)}</span>
+                <span class="code-chip">${escapeHtml(q.file)}</span>
+              </div>
+              ${answered ? (isCorrect
+                ? `<span class="badge badge-success">✓ 回答正确</span>`
+                : `<span class="badge badge-danger">✗ 回答有误（正确：${letters[q.answer]}）</span>`) : ""}
+            </div>
+            <h3 class="font-bold text-sm sm:text-base mb-3">${escapeHtml(q.q)}</h3>
+            <div class="space-y-2">
+              ${q.options.map((opt, idx) => {
+                let cls = "option-btn";
+                if (answered) {
+                  if (idx === q.answer) cls += " opt-correct";
+                  else if (idx === picked && picked !== q.answer) cls += " opt-wrong";
+                }
+                return `
+                  <button class="${cls}" ${answered ? "disabled" : ""} onclick="selectOption(${q.id}, ${idx})">
+                    <span class="font-bold shrink-0">${letters[idx]}.</span>
+                    <span class="text-sm">${escapeHtml(opt)}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+            ${answered ? `
+              <div class="mt-4 surface-soft p-3.5 text-xs sm:text-sm" style="border-left: 4px solid ${isCorrect ? "var(--success)" : "var(--danger)"};">
+                <div class="font-bold mb-1" style="color: ${isCorrect ? "var(--success)" : "var(--danger)"};">答辩解析</div>
+                <div class="muted">${escapeHtml(q.exp)}</div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    // 启动初始化
+    initTheme();
+    loadPersistedState();
+    renderPartFilterBar();
+    renderKnowledgeMap();
+    updateStats();
+    renderQuiz();
+  </script>
+</body>
+</html>

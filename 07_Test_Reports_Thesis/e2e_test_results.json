@@ -1,0 +1,244 @@
+{
+  "timestamp": "2026-12-24T01:18:19",
+  "summary": {
+    "passed": 9,
+    "total": 9,
+    "all_pass": true
+  },
+  "cases": [
+    {
+      "id": "T1_telemetry_period_and_schema",
+      "name": "实时遥测上报周期与16字段协议校验",
+      "passed": true,
+      "latency_s": 6.419,
+      "metrics": {
+        "packet_count": 4,
+        "deltas_s": [
+          2.012,
+          2.007,
+          2.013
+        ],
+        "avg_period_s": 2.011,
+        "max_period_s": 2.013,
+        "missing_db_fields": [],
+        "missing_api_fields": [],
+        "schema_field_count": 16
+      },
+      "detail": "收到 4 包实时遥测，平均周期 2.011s (最大 2.013s <= 2.5s)，16/16 字段在 DB 与 API 完整存在"
+    },
+    {
+      "id": "T2_pressure_5pt_calibration_accuracy",
+      "name": "4~20mA 压力采集五点线性标定精度验证",
+      "passed": true,
+      "latency_s": 0.0008,
+      "metrics": {
+        "shunt_resistor_ohm": 150.0,
+        "shunt_drift_ohm": 150.11999999999998,
+        "ads1115_pga_v": 4.096,
+        "ads1115_lsb_mv": 0.125,
+        "full_scale_mpa": 1.6,
+        "max_raw_err_pct_fs": 0.099,
+        "max_calibrated_err_pct_fs": 0.0026,
+        "threshold_pct_fs": 1.0
+      },
+      "detail": "150Ω(0.1%)+ADS1115(16位/±4.096V, LSB=0.125mV)五点验证：未标定最大误差 0.0990% FS，两点线性标定后最大误差 0.0026% FS (阈值 ≤ 1.0% FS)"
+    },
+    {
+      "id": "T3_valve_toggle_and_flow_interlock",
+      "name": "阀门开关与RS485流量联动验证",
+      "passed": true,
+      "latency_s": 0.534,
+      "metrics": {
+        "valve_closed": 0,
+        "flow_when_closed_m3h": 0.0,
+        "valve_reopened": 1,
+        "flow_when_open_m3h": 52.14
+      },
+      "detail": "阀门 1→0 后流量降至 0.00 m³/h；再次切换 0→1 后流量恢复至 52.14 m³/h (>30)"
+    },
+    {
+      "id": "T4_pressure_open_circuit_diagnostic",
+      "name": "4~20mA 压力传感器断线诊断与报警",
+      "passed": true,
+      "latency_s": 0.58,
+      "metrics": {
+        "fault_flag": 1,
+        "fault_current_ma": 0.15,
+        "alarm_event_message": "井口压力传感器故障/断线 (当前电流 0.15 mA)",
+        "restored_fault_flag": 0,
+        "restored_current_ma": 15.73
+      },
+      "detail": "注入断线后 pressure_fault=1，电流 0.15 mA (<2.0 mA)，触发报警事件；恢复后电流回到 15.73 mA"
+    },
+    {
+      "id": "T5_dual_link_failover_eth_wifi",
+      "name": "ETH/Wi-Fi 双链路热备切换验证",
+      "passed": true,
+      "latency_s": 0.53,
+      "metrics": {
+        "failover_link": "WIFI",
+        "restored_link": "ETH"
+      },
+      "detail": "切断主链路后自动切换至 WIFI；恢复 ETH 后回切至主链路 ETH"
+    },
+    {
+      "id": "T6_offline_8s_cache_and_replay",
+      "name": "断网8秒本地缓存与恢复升序补传验证",
+      "passed": true,
+      "latency_s": 10.236,
+      "metrics": {
+        "baseline_replayed": 0,
+        "after_replayed": 8,
+        "replayed_delta": 8,
+        "db_history_rows": 8,
+        "timestamps_ascending": true
+      },
+      "detail": "断网重连后 history_replayed 由 0 增至 8（新增 8 条 ≥ 6），history=1 标记正确，时间戳升序校验=通过"
+    },
+    {
+      "id": "T7_remote_config_validation_and_ack",
+      "name": "远程参数配置校验、落库与节点ACK确认",
+      "passed": true,
+      "latency_s": 0.288,
+      "metrics": {
+        "valid_http_status": 200,
+        "invalid_http_status": 422,
+        "db_config": {
+          "period_sec": 2,
+          "pressure_high_mpa": 1.35,
+          "temp_high_c": 75.0,
+          "modbus_addr": 2
+        },
+        "ack_message": "Config applied: period_sec=2, pressure_high_mpa=1.35, temp_high_c=75.0, modbus_addr=2"
+      },
+      "detail": "合法配置返回 HTTP 200 并更新 DB (1.35MPa/75℃/addr=2) 且收到节点 config_ack；非法配置 (period_sec=0) 被拒绝返回 HTTP 422"
+    },
+    {
+      "id": "T8_ota_range_upgrade_and_crc_reject",
+      "name": "HTTP Range 206 分片OTA升级与CRC32防变砖校验",
+      "passed": true,
+      "latency_s": 4.068,
+      "metrics": {
+        "firmware_file": "well_v1.1.0.bin",
+        "firmware_size_bytes": 16384,
+        "real_crc32": "A8A7766E",
+        "corrupt_crc32_sent": "A8A77660",
+        "corrupt_error_message": "CRC32 mismatch (actual=A8A7766E, expected=A8A77660); anti-brick protection triggered, keeping v1.0.0",
+        "fw_ver_after_corrupt": "v1.0.0",
+        "range_request_status": 206,
+        "range_content_range": "bytes 0-2047/16384",
+        "range_chunk_bytes": 2048,
+        "ota_done_message": "CRC32 verified (A8A7766E); rebooting and Bootloader jumped to v1.1.0",
+        "fw_ver_after_upgrade": "v1.1.0"
+      },
+      "detail": "篡改CRC触发 ota_error 防变砖拒绝，版本保持 v1.0.0；Range 0-2047 返回 HTTP 206 (bytes 0-2047/16384, 2048B)；正常升级完成，版本切换为 v1.1.0"
+    },
+    {
+      "id": "T9_csv_export_utf8_bom",
+      "name": "历史数据 CSV 导出（UTF-8 BOM 与中文表头）",
+      "passed": true,
+      "latency_s": 0.034,
+      "metrics": {
+        "http_status": 200,
+        "starts_with_utf8_bom": true,
+        "header_count": 18,
+        "header_sample": [
+          "序号",
+          "节点ID",
+          "采集时间",
+          "压力(MPa)",
+          "电流(mA)",
+          "压力故障"
+        ],
+        "data_row_count": 25,
+        "content_bytes": 3498
+      },
+      "detail": "HTTP 200，UTF-8 BOM=是，含 18 个中文表头字段，共导出 25 条数据行 (>=10)"
+    }
+  ],
+  "pressure_5pt_table": [
+    {
+      "pct_fs": 0,
+      "current_ma": 4.0,
+      "v_ideal_v": 0.6,
+      "v_actual_v": 0.6005,
+      "adc_code": 4804,
+      "v_meas_v": 0.6005,
+      "p_true_mpa": 0.0,
+      "p_uncalibrated_mpa": 0.00033,
+      "raw_err_pct_fs": 0.0208,
+      "p_calibrated_mpa": 0.0,
+      "err_mpa": 0.0,
+      "err_pct_fs": 0.0
+    },
+    {
+      "pct_fs": 25,
+      "current_ma": 8.0,
+      "v_ideal_v": 1.2,
+      "v_actual_v": 1.201,
+      "adc_code": 9608,
+      "v_meas_v": 1.201,
+      "p_true_mpa": 0.4,
+      "p_uncalibrated_mpa": 0.40067,
+      "raw_err_pct_fs": 0.0417,
+      "p_calibrated_mpa": 0.40002,
+      "err_mpa": 2e-05,
+      "err_pct_fs": 0.0013
+    },
+    {
+      "pct_fs": 50,
+      "current_ma": 12.0,
+      "v_ideal_v": 1.8,
+      "v_actual_v": 1.8014,
+      "adc_code": 14412,
+      "v_meas_v": 1.8015,
+      "p_true_mpa": 0.8,
+      "p_uncalibrated_mpa": 0.801,
+      "raw_err_pct_fs": 0.0625,
+      "p_calibrated_mpa": 0.80004,
+      "err_mpa": 4e-05,
+      "err_pct_fs": 0.0026
+    },
+    {
+      "pct_fs": 75,
+      "current_ma": 16.0,
+      "v_ideal_v": 2.4,
+      "v_actual_v": 2.4019,
+      "adc_code": 19215,
+      "v_meas_v": 2.40187,
+      "p_true_mpa": 1.2,
+      "p_uncalibrated_mpa": 1.20125,
+      "raw_err_pct_fs": 0.0781,
+      "p_calibrated_mpa": 1.19998,
+      "err_mpa": -2e-05,
+      "err_pct_fs": 0.0013
+    },
+    {
+      "pct_fs": 100,
+      "current_ma": 20.0,
+      "v_ideal_v": 3.0,
+      "v_actual_v": 3.0024,
+      "adc_code": 24019,
+      "v_meas_v": 3.00238,
+      "p_true_mpa": 1.6,
+      "p_uncalibrated_mpa": 1.60158,
+      "raw_err_pct_fs": 0.099,
+      "p_calibrated_mpa": 1.6,
+      "err_mpa": 0.0,
+      "err_pct_fs": 0.0
+    }
+  ],
+  "ota_details": {
+    "firmware_file": "well_v1.1.0.bin",
+    "firmware_size_bytes": 16384,
+    "real_crc32": "A8A7766E",
+    "corrupt_crc32_sent": "A8A77660",
+    "corrupt_error_message": "CRC32 mismatch (actual=A8A7766E, expected=A8A77660); anti-brick protection triggered, keeping v1.0.0",
+    "fw_ver_after_corrupt": "v1.0.0",
+    "range_request_status": 206,
+    "range_content_range": "bytes 0-2047/16384",
+    "range_chunk_bytes": 2048,
+    "ota_done_message": "CRC32 verified (A8A7766E); rebooting and Bootloader jumped to v1.1.0",
+    "fw_ver_after_upgrade": "v1.1.0"
+  }
+}

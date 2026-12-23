@@ -1,0 +1,51 @@
+﻿位号,类别,器件名称,关键参数与规格,封装,数量,立创库属性,焊接方式,备注说明
+U0,主控芯片,STM32F407VET6,ARM Cortex-M4 168MHz 512KB Flash 192KB RAM 带FPU,LQFP-100(14x14mm),1,扩展库,SMT(Top),核心主控，确认引脚朝向
+U1,电源管理,MP1584EN / TPS5430DDAR,DC-DC Buck降压 输入28V/36V 输出5V 3A,SOIC-8-EP,1,基础库推荐(MP1584EN/XL1509),SMT(Top),宽压工业电源优先TPS5430DDAR(36V耐压)
+U2,电源管理,AMS1117-3.3,LDO 线性稳压 3.3V 1A 低压差,SOT-223,1,基础库,SMT(Top),主数字电源+3V3_SYS，铺铜散热
+U3,电源管理,AMS1117-3.3,LDO 线性稳压 3.3V 1A 低压差,SOT-223,1,基础库,SMT(Top),WiFi独立支路+3V3_WIFI，防射频掉电
+U4,模拟采集,ADS1115IDGSR,16位 ADC I2C接口 地址0x48 内置PGA,MSOP-10,1,扩展库,SMT(Top),4~20mA压力采集，接I2C1(PB6/PB7)
+U5,温度采集,MAX31865ATP+,RTD转数字芯片 SPI接口 PT100三线制,TQFN-20(5x5mm),1,扩展库,SMT(Top),接SPI3(Mode1)，底部EP焊接AGND
+U6,U7,光耦隔离,PC817C,晶体管输出光耦 隔离电压5000Vrms,SMD-4/SOP-4,2,基础库/常用贴片,SMT(Top),2路阀门DI开关量隔离输入，下方挖空铺铜
+U8,通信接口,SP3485EN-L/TR,3.3V 半双工 RS485 收发器 10Mbps,SOIC-8,1,基础库,SMT(Top),接USART3(PD8/PD9)+DE(PD10)
+U9,网络主链,W5500,全硬件 TCP/IP 以太网控制器 SPI接口,LQFP-48(7x7mm),1,扩展库,SMT(Top),接SPI1(PA5/6/7)，独立总线
+U10,网络备链,ESP32-C3-WROOM-02-N4,WiFi+BLE5.0模组 4MB Flash 板载PCB天线,SMD-Module(18x20mm),1,扩展库,SMT(Top),天线端板边悬空或4层全净空
+U11,外部存储,W25Q64JVSSIQ,8MB (64Mbit) SPI NOR Flash 3.3V,SOIC-8-208mil,1,基础库,SMT(Top),接SPI2(PB12~PB15)，缓存/参数/OTA
+U12,时钟芯片,DS3231SN,高精度温补 RTC I2C接口 ±2ppm 地址0x68,SOIC-16W,1,扩展库,SMT(Top),接I2C1(PB6/PB7)，配CR2032备份电池
+Q1,声光驱动,S8050,NPN 三极管 0.5A 25V,SOT-23,1,基础库,SMT(Top),有源蜂鸣器低侧驱动，PA1控制
+F1,电源保护,PPTC 自恢复保险丝,2A 30V 贴片自恢复保险丝,SMD-1812,1,基础库/常用,SMT(Top),24V输入端过流保护
+D1,D2,电源保护,SS34,肖特基二极管 40V 3A 防反接/续流,SMA(DO-214AC),2,基础库,SMT(Top),D1输入防反接，D2 Buck续流
+TVS1,电源保护,SMBJ26A,单向 TVS 瞬态抑制二极管 26V 600W,SMB(DO-214AA),1,基础库,SMT(Top),24V工业浪涌防护
+TVS2,通信保护,SM712,RS485 专用非对称 TVS (-7V~+12V),SOT-23,1,基础库,SMT(Top),RS485 A/B总线防雷防静电
+D3,D4,D5,保护钳位,1N4148W,快速开关二极管 75V 150mA,SOD-123,3,基础库,SMT(Top),PC817×2防反接+蜂鸣器续流
+D6,模拟钳位,BAT54S,双肖特基串联钳位二极管 30V 200mA,SOT-23,1,基础库,SMT(Top),ADS1115 AIN0输入过压钳位至+3V3_ANA
+L1,功率电感,CDRH74 / 10uH~15uH,屏蔽功率电感 ≥3A 低DCR,SMD-7x7mm,1,基础库,SMT(Top),U1 Buck开关储能电感
+FB1,FB2,FB3,滤波磁珠,BLM18PG601SN1D,铁氧体磁珠 600Ω@100MHz 500mA,0603,3,基础库,SMT(Top),数字/模拟/ETH模拟电源隔离滤波
+R_SENSE,精密电阻,150Ω 0.1% 精密采样电阻,150Ω ±0.1% ±25ppm/℃ 1/4W,1206,1,扩展库,SMT(Top),4~20mA转0.6~3.0V，禁止用250Ω
+R_REF,精密电阻,430Ω 0.1% 精密参考电阻,430Ω ±0.1% ±25ppm/℃ 1/4W,1206,1,扩展库,SMT(Top),MAX31865 PT100基准电阻
+R_EX,精密电阻,12.4kΩ 1%,12.4kΩ ±1% 1/10W,0603,1,基础库,SMT(Top),W5500 EXRES1偏置电阻
+R_ETH1~4,精密电阻,49.9Ω 1%,49.9Ω ±1% 1/10W,0603,4,基础库,SMT(Top),W5500差分线终端匹配电阻
+R_DI1,R_DI2,限流电阻,2.2kΩ 1% 1/4W,2.2kΩ ±1% 1206封装抗功耗,1206,2,基础库,SMT(Top),24V光耦输入限流(I≈9.6~10mA)
+R_TERM,终端电阻,120Ω 1%,120Ω ±1% 1/8W,0805,1,基础库,SMT(Top),RS485末端终端匹配(配跳线帽)
+R_BIAS1,R_BIAS2,偏置电阻,4.7kΩ 1%,4.7kΩ ±1% 合并阻值,0603,6,基础库,SMT(Top),I2C1×2、I2C2×2上拉 + RS485偏置×2
+R_PU/PD,常规电阻,10kΩ 1%,10kΩ ±1% 合并阻值(基础库免换料),0603,20,基础库,SMT(Top),CS/RST/INT/EN/按键/光耦/DE上拉下拉
+R_LED/B,常规电阻,1kΩ 1%,1kΩ ±1% 合并阻值(基础库免换料),0603,7,基础库,SMT(Top),4颗LED+蜂鸣器基极+ADS1115 RC限流+预留
+R_330,常规电阻,330Ω 1%,330Ω ±1%,0603,2,基础库,SMT(Top),RJ45 Link/Act指示灯限流
+R_HV,高压电阻,1MΩ 1%,1MΩ ±1% 1206,1206,1,基础库,SMT(Top),RJ45屏蔽壳对地泄放电阻
+C_BULK1,大容量电容,100uF 50V,贴片铝电解电容 低ESR,SMD-8x10mm,1,基础库,SMT(Top),24V输入端主滤波
+C_WIFI,大容量电容,100uF 10V,钽电容/贴片电解 低ESR,CASE-B/SMD-6.3x5.4,1,基础库/常用,SMT(Top),ESP32-C3电源缓冲，防WiFi发射掉电
+C_PWR,电源电容,22uF 16V / 10uF 16V,MLCC 陶瓷电容 X5R(合并值),0805/1206,6,基础库,SMT(Top),Buck输出+LDO稳压+模拟退耦
+C_VCAP,核压电容,2.2uF 16V,MLCC 陶瓷电容 X7R 低ESR,0805,2,基础库,SMT(Top),STM32 VCAP1/VCAP2专用，严禁漏贴
+C_DEC,去耦电容,100nF 50V,MLCC 陶瓷电容 X7R(合并基础库),0603,28,基础库,SMT(Top),全芯片电源脚+RC滤波+按键消抖
+C_XTAL,晶振电容,18pF / 12pF 50V,MLCC 陶瓷电容 C0G/NP0,0603,4,基础库,SMT(Top),8MHz(18pF×2)+32.768k(12pF×2)
+C_ETH_XT,晶振电容,18pF 50V,MLCC 陶瓷电容 C0G/NP0,0603,2,基础库,SMT(Top),W5500 25MHz晶振匹配电容
+C_HV,高压瓷片,1nF 2kV,高压陶瓷电容 X7R,1206,1,基础库/常用,SMT(Top),RJ45屏蔽壳与数字地之间泄放
+Y1,晶振,8MHz 无源晶振,±10ppm 12pF,SMD-3225-4P,1,基础库,SMT(Top),STM32 HSE主时钟
+Y2,晶振,32.768kHz 无源晶振,±20ppm 12.5pF,SMD-3215-2P,1,基础库,SMT(Top),STM32 LSE低速时钟
+Y3,晶振,25MHz 无源晶振,±10ppm 18pF,SMD-3225-4P,1,基础库,SMT(Top),W5500以太网PHY时钟
+LED1~LED4,指示灯,0603 LED(绿/蓝/黄/红),低功耗贴片发光二极管,0603,4,基础库,SMT(Top),RUN绿/ETH蓝/WIFI黄/ALARM红
+SW1,SW2,SW_RST,按键,贴片轻触开关 6x6x5mm,四脚立贴/贴片轻触微动,SMD-6x6mm,3,基础库/常用,SMT(Top),翻页/配网/MCU复位
+BZ1,声光告警,有源蜂鸣器 3.3V/5V,一体化贴片电磁有源蜂鸣器,SMD-9x9/12mm,1,扩展库/插件代焊,SMT(Top),注意正负极丝印
+BT1,电池座,CR2032 贴片电池座,立式/卧式纽扣电池座(不含电池),SMD-CR2032,1,扩展库,SMT(Top),DS3231断电走时备份，手工装电池
+J1,J4,J5,J6,J7,接线端子,KF2EDGK-5.08 绿色插拔端子,2P×2(电源/压力)+3P×2(PT100/485)+4P×1(DI),THT-5.08mm,5,插件代焊,THT(Top),推荐全部选带底座绿色插拔端子方便演示
+J8,网络接口,HR911105A,带网络变压器+LED RJ45母座,THT-RJ45,1,插件代焊,THT(Top),W5500专用网络口，放板边
+J2,J3,J9,JP,排针/排母,2.54mm 直排针/排母,4P×3(SWD/UART1/OLED)+2P×2(BOOT/485跳线),THT-2.54mm,5,插件代焊,THT(Top),OLED排母需清晰标注GND/VCC/SCL/SDA

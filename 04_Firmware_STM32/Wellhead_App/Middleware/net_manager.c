@@ -162,7 +162,7 @@ bool NetMgr_Send(const uint8_t *data, uint16_t len)
 
     if (s_link_state == NET_LINK_ETH) {
         if (!BSP_W5500_IsPhyLinkUp()) {
-            net_set_state(NET_LINK_OFFLINE);
+            NetMgr_Close();
             return false;
         }
         ok = BSP_W5500_TcpSend(data, len);
@@ -189,7 +189,7 @@ int NetMgr_Recv(uint8_t *buf, uint16_t max_len, uint32_t timeout_ms)
 
     if (s_link_state == NET_LINK_ETH) {
         if (!BSP_W5500_IsPhyLinkUp()) {
-            net_set_state(NET_LINK_OFFLINE);
+            NetMgr_Close();
             return -1;
         }
         ret = BSP_W5500_TcpRecv(buf, max_len, timeout_ms);

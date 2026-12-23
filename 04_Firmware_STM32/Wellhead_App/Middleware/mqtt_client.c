@@ -24,7 +24,42 @@
 
 static uint8_t  s_tx_buf[MQTT_TX_BUF_SIZE];
 static uint8_t  s_rx_buf[MQTT_RX_BUF_SIZE];
+static uint16_t s_rx_len = 0U;
 static uint16_t s_packet_id = 1U;
+
+static void mqtt_stream_reset(void)
+{
+    s_rx_len = 0U;
+}
+
+static void mqtt_stream_consume(uint16_t n)
+{
+    if (n >= s_rx_len) {
+        s_rx_len = 0U;
+        return;
+    }
+    if (n > 0U) {
+        memmove(s_rx_buf, &s_rx_buf[n], (size_t)(s_rx_len - n));
+        s_rx_len = (uint16_t)(s_rx_len - n);
+    }
+}
+
+/* 从底层 TCP 流追加数据到静态接收缓冲区，返回本次新增字节数（<0 表示断链） */
+static int mqtt_stream_fill(uint32_t timeout_ms)
+{
+    uint16_t space;
+    int      got;
+
+    if (s_rx_len >= MQTT_RX_BUF_SIZE) {
+        return 0;
+    }
+    space = (uint16_t)(MQTT_RX_BUF_SIZE - s_rx_len);
+    got = NetMgr_Recv(&s_rx_buf[s_rx_len], space, timeout_ms);
+    if (got > 0) {
+        s_rx_len = (uint16_t)(s_rx_len + (uint16_t)got);
+    }
+    return got;
+}
 
 /* 编码 MQTT 可变字节剩余长度字段，返回占用字节数 (1~4) */
 static uint8_t mqtt_encode_rem_len(uint8_t *dst, uint32_t len)
@@ -41,23 +76,46 @@ static uint8_t mqtt_encode_rem_len(uint8_t *dst, uint32_t len)
     return count;
 }
 
-/* 解码 MQTT 可变字节剩余长度字段，返回消耗字节数；0 表示格式错误或数据不完整 */
-static uint8_t mqtt_decode_rem_len(const uint8_t *src, uint16_t avail, uint32_t *out_len)
+/*
+ * 检查 s_rx_buf 头部是否已构成一条完整 MQTT 报文：
+ *   返回  1 : 完整帧，已填充 out_hdr/out_len_bytes/out_rem_len/out_total_len
+ *   返回  0 : 数据尚未收全，需要继续等待
+ *   返回 -1 : 协议格式错误或报文超过缓冲区上限
+ */
+static int mqtt_peek_frame(uint8_t *out_hdr, uint8_t *out_len_bytes, uint32_t *out_rem_len, uint32_t *out_total_len)
 {
     uint32_t mul   = 1U;
     uint32_t value = 0U;
     uint8_t  idx   = 0U;
 
-    while (idx < avail && idx < 4U) {
-        uint8_t byte = src[idx++];
+    if (s_rx_len < 2U) {
+        return 0;
+    }
+
+    while (idx < 4U) {
+        if ((uint16_t)(1U + idx) >= s_rx_len) {
+            return 0; /* 剩余长度字段尚未收全 */
+        }
+        uint8_t byte = s_rx_buf[1U + idx];
+        idx++;
         value += (uint32_t)(byte & 0x7FU) * mul;
         if ((byte & 0x80U) == 0U) {
-            *out_len = value;
-            return idx;
+            uint32_t total = 1U + (uint32_t)idx + value;
+            if (total > MQTT_RX_BUF_SIZE) {
+                return -1;
+            }
+            if (s_rx_len < total) {
+                return 0; /* 载荷尚未收全 */
+            }
+            *out_hdr       = s_rx_buf[0];
+            *out_len_bytes = idx;
+            *out_rem_len   = value;
+            *out_total_len = total;
+            return 1;
         }
         mul *= 128U;
     }
-    return 0U;
+    return -1; /* 超过 4 字节剩余长度，非法报文 */
 }
 
 static uint16_t mqtt_next_pid(void)
@@ -123,14 +181,23 @@ bool MQTT_Connect(const char *client_id)
         return false;
     }
 
-    rx_len = NetMgr_Recv(s_rx_buf, 4U, 3000U);
-    if (rx_len >= 4 && s_rx_buf[0] == MQTT_PKT_CONNACK && s_rx_buf[1] == 0x02U && s_rx_buf[3] == 0x00U) {
+    mqtt_stream_reset();
+    rx_len = mqtt_stream_fill(3000U);
+    while (rx_len >= 0 && s_rx_len < 4U) {
+        rx_len = mqtt_stream_fill(500U);
+        if (rx_len <= 0) {
+            break;
+        }
+    }
+    if (s_rx_len >= 4U && s_rx_buf[0] == MQTT_PKT_CONNACK && s_rx_buf[1] == 0x02U && s_rx_buf[3] == 0x00U) {
+        mqtt_stream_consume(4U);
         App_Log("[MQTT] 连接 Broker 成功 (client_id=%s)", cid);
         return true;
     }
 
-    App_Log("[MQTT] CONNACK 异常 (rx=%d b0=0x%02X rc=0x%02X)",
-            rx_len, (rx_len > 0) ? s_rx_buf[0] : 0U, (rx_len >= 4) ? s_rx_buf[3] : 0xFFU);
+    App_Log("[MQTT] CONNACK 异常 (rx=%u b0=0x%02X rc=0x%02X)",
+            (unsigned)s_rx_len, (s_rx_len > 0U) ? s_rx_buf[0] : 0U, (s_rx_len >= 4U) ? s_rx_buf[3] : 0xFFU);
+    mqtt_stream_reset();
     return false;
 }
 
@@ -167,13 +234,44 @@ bool MQTT_Subscribe(const char *topic, uint8_t qos)
         return false;
     }
 
-    rx_len = NetMgr_Recv(s_rx_buf, 5U, 2000U);
-    if (rx_len >= 5 && s_rx_buf[0] == MQTT_PKT_SUBACK && s_rx_buf[4] != 0x80U) {
-        App_Log("[MQTT] 订阅成功: %s (QoS=%u)", topic, qos);
-        return true;
+    {
+        uint32_t start_tick = HAL_GetTick();
+        while ((HAL_GetTick() - start_tick) < 2000U) {
+            uint8_t  hdr = 0U, lb = 0U;
+            uint32_t rl = 0U, total = 0U;
+            int      st = mqtt_peek_frame(&hdr, &lb, &rl, &total);
+
+            if (st == 1) {
+                if ((hdr & 0xF0U) == MQTT_PKT_SUBACK && rl == 3U && total == 5U) {
+                    uint16_t rx_pid = (uint16_t)(((uint16_t)s_rx_buf[2] << 8) | s_rx_buf[3]);
+                    uint8_t  rc     = s_rx_buf[4];
+                    mqtt_stream_consume((uint16_t)total);
+                    if (rx_pid == pid && rc != 0x80U) {
+                        App_Log("[MQTT] 订阅成功: %s (QoS=%u)", topic, qos);
+                        return true;
+                    }
+                    App_Log("[MQTT] 订阅被拒绝: %s (pid=%u/%u rc=0x%02X)", topic, rx_pid, pid, rc);
+                    return false;
+                }
+                if ((hdr & 0xF0U) == MQTT_PKT_PUBLISH) {
+                    /* 保留先到的下行 PUBLISH，避免丢失控制指令 */
+                    break;
+                }
+                mqtt_stream_consume((uint16_t)total);
+                continue;
+            }
+            if (st < 0) {
+                mqtt_stream_reset();
+                return false;
+            }
+            rx_len = mqtt_stream_fill(200U);
+            if (rx_len < 0) {
+                return false;
+            }
+        }
     }
 
-    App_Log("[MQTT] 订阅失败: %s (rx=%d)", topic, rx_len);
+    App_Log("[MQTT] 订阅超时: %s (buf=%u)", topic, (unsigned)s_rx_len);
     return false;
 }
 
@@ -220,10 +318,35 @@ bool MQTT_Publish(const char *topic, const char *payload, uint16_t len, uint8_t 
     }
 
     if (qos == 1U) {
-        /* 轻量等待 PUBACK；若收到其他报文也不阻断主流程 */
-        int rx_len = NetMgr_Recv(s_rx_buf, 4U, 200U);
-        if (rx_len < 0) {
-            return false;
+        /* 通过流缓冲区等待对应 pid 的 PUBACK；若遇到先到的下行 PUBLISH 则保留不丢弃 */
+        uint32_t start_tick = HAL_GetTick();
+        while ((HAL_GetTick() - start_tick) < 200U) {
+            uint8_t  hdr = 0U, lb = 0U;
+            uint32_t rl = 0U, total = 0U;
+            int      st = mqtt_peek_frame(&hdr, &lb, &rl, &total);
+
+            if (st == 1) {
+                if ((hdr & 0xF0U) == MQTT_PKT_PUBACK && rl == 2U && total == 4U) {
+                    uint16_t rx_pid = (uint16_t)(((uint16_t)s_rx_buf[2] << 8) | s_rx_buf[3]);
+                    mqtt_stream_consume((uint16_t)total);
+                    if (rx_pid == pid) {
+                        break;
+                    }
+                    continue;
+                }
+                if ((hdr & 0xF0U) == MQTT_PKT_PUBLISH) {
+                    break;
+                }
+                mqtt_stream_consume((uint16_t)total);
+                continue;
+            }
+            if (st < 0) {
+                mqtt_stream_reset();
+                break;
+            }
+            if (mqtt_stream_fill(50U) < 0) {
+                return false;
+            }
         }
     }
     return true;
@@ -232,94 +355,132 @@ bool MQTT_Publish(const char *topic, const char *payload, uint16_t len, uint8_t 
 bool MQTT_Ping(void)
 {
     static const uint8_t pingreq[2] = { MQTT_PKT_PINGREQ, 0x00U };
-    int rx_len;
+    uint32_t start_tick = HAL_GetTick();
 
     if (!NetMgr_Send(pingreq, 2U)) {
         return false;
     }
-    rx_len = NetMgr_Recv(s_rx_buf, 2U, 1500U);
-    return (rx_len >= 2 && s_rx_buf[0] == MQTT_PKT_PINGRESP);
+    while ((HAL_GetTick() - start_tick) < 1500U) {
+        uint8_t  hdr = 0U, lb = 0U;
+        uint32_t rl = 0U, total = 0U;
+        int      st = mqtt_peek_frame(&hdr, &lb, &rl, &total);
+
+        if (st == 1) {
+            if ((hdr & 0xF0U) == MQTT_PKT_PINGRESP && rl == 0U && total == 2U) {
+                mqtt_stream_consume(2U);
+                return true;
+            }
+            if ((hdr & 0xF0U) == MQTT_PKT_PUBLISH) {
+                /* 下行 PUBLISH 先到，说明链路存活且避免丢弃控制帧 */
+                return true;
+            }
+            mqtt_stream_consume((uint16_t)total);
+            continue;
+        }
+        if (st < 0) {
+            mqtt_stream_reset();
+            return false;
+        }
+        if (mqtt_stream_fill(200U) < 0) {
+            return false;
+        }
+    }
+    return false;
 }
 
 bool MQTT_Poll(char *out_topic, uint16_t topic_max, char *out_payload, uint16_t payload_max)
 {
-    int      rx_len;
-    uint8_t  pkt_type;
-    uint8_t  qos;
-    uint32_t rem_len = 0U;
-    uint8_t  len_bytes;
-    uint16_t pos;
-    uint16_t topic_len;
-    uint16_t copy_len;
-    uint16_t pay_len;
+    bool tried_fill = false;
 
     if (out_topic == NULL || out_payload == NULL || topic_max == 0U || payload_max == 0U) {
         return false;
     }
 
-    rx_len = NetMgr_Recv(s_rx_buf, MQTT_RX_BUF_SIZE, 50U);
-    if (rx_len <= 2) {
-        return false;
-    }
+    for (;;) {
+        uint8_t  hdr = 0U, len_bytes = 0U;
+        uint32_t rem_len = 0U, total_len = 0U;
+        int      st = mqtt_peek_frame(&hdr, &len_bytes, &rem_len, &total_len);
 
-    pkt_type = (uint8_t)(s_rx_buf[0] & 0xF0U);
-    if (pkt_type != MQTT_PKT_PUBLISH) {
-        return false;
-    }
+        if (st == 0) {
+            if (tried_fill) {
+                return false; /* 不完整帧留在 s_rx_buf 等待下次补齐 */
+            }
+            tried_fill = true;
+            if (mqtt_stream_fill(50U) <= 0) {
+                return false;
+            }
+            continue;
+        }
 
-    qos = (uint8_t)((s_rx_buf[0] >> 1) & 0x03U);
-    len_bytes = mqtt_decode_rem_len(&s_rx_buf[1], (uint16_t)(rx_len - 1), &rem_len);
-    if (len_bytes == 0U) {
-        return false;
-    }
-
-    pos = (uint16_t)(1U + len_bytes);
-    if ((uint32_t)pos + 2U > (uint32_t)rx_len) {
-        return false;
-    }
-
-    topic_len = (uint16_t)(((uint16_t)s_rx_buf[pos] << 8) | s_rx_buf[pos + 1U]);
-    pos = (uint16_t)(pos + 2U);
-    if ((uint32_t)pos + topic_len > (uint32_t)rx_len) {
-        return false;
-    }
-
-    copy_len = (topic_len < (uint16_t)(topic_max - 1U)) ? topic_len : (uint16_t)(topic_max - 1U);
-    memcpy(out_topic, &s_rx_buf[pos], copy_len);
-    out_topic[copy_len] = '\0';
-    pos = (uint16_t)(pos + topic_len);
-
-    /* 若 QoS == 1，回发 PUBACK */
-    if (qos == 1U) {
-        uint8_t puback[4];
-        if ((uint32_t)pos + 2U > (uint32_t)rx_len) {
+        if (st < 0) {
+            App_Log("[MQTT] 丢弃畸形或超长接收帧 (buf=%u)", (unsigned)s_rx_len);
+            mqtt_stream_reset();
             return false;
         }
-        puback[0] = MQTT_PKT_PUBACK;
-        puback[1] = 0x02U;
-        puback[2] = s_rx_buf[pos];
-        puback[3] = s_rx_buf[pos + 1U];
-        pos = (uint16_t)(pos + 2U);
-        (void)NetMgr_Send(puback, 4U);
-    } else if (qos == 2U) {
-        if ((uint32_t)pos + 2U > (uint32_t)rx_len) {
-            return false;
-        }
-        pos = (uint16_t)(pos + 2U);
-    }
 
-    /* 剩余字节为 payload */
-    if (pos > (uint16_t)rx_len) {
-        pay_len = 0U;
-    } else {
-        pay_len = (uint16_t)((uint16_t)rx_len - pos);
+        /* 收到完整报文：若非 PUBLISH（如 PINGRESP/PUBACK/SUBACK），精确消费后继续检查后续报文 */
+        uint8_t pkt_type = (uint8_t)(hdr & 0xF0U);
+        if (pkt_type != MQTT_PKT_PUBLISH) {
+            mqtt_stream_consume((uint16_t)total_len);
+            continue;
+        }
+
+        uint8_t  qos = (uint8_t)((hdr >> 1) & 0x03U);
+        uint32_t pos = (uint32_t)1U + (uint32_t)len_bytes;
+        uint32_t pkt_end = total_len;
+        uint16_t topic_len;
+        uint16_t copy_len;
+        uint32_t pay_len;
+
+        if ((pos + 2U) > pkt_end) {
+            mqtt_stream_consume((uint16_t)total_len);
+            continue;
+        }
+
+        topic_len = (uint16_t)(((uint16_t)s_rx_buf[pos] << 8) | s_rx_buf[pos + 1U]);
+        pos += 2U;
+        if ((pos + topic_len) > pkt_end) {
+            mqtt_stream_consume((uint16_t)total_len);
+            continue;
+        }
+
+        copy_len = (topic_len < (uint16_t)(topic_max - 1U)) ? topic_len : (uint16_t)(topic_max - 1U);
+        memcpy(out_topic, &s_rx_buf[pos], copy_len);
+        out_topic[copy_len] = '\0';
+        pos += topic_len;
+
+        /* 若 QoS == 1，回发 PUBACK (0x40 0x02 pidH pidL) */
+        if (qos == 1U) {
+            uint8_t puback[4];
+            if ((pos + 2U) > pkt_end) {
+                mqtt_stream_consume((uint16_t)total_len);
+                continue;
+            }
+            puback[0] = MQTT_PKT_PUBACK;
+            puback[1] = 0x02U;
+            puback[2] = s_rx_buf[pos];
+            puback[3] = s_rx_buf[pos + 1U];
+            pos += 2U;
+            (void)NetMgr_Send(puback, 4U);
+        } else if (qos == 2U) {
+            if ((pos + 2U) > pkt_end) {
+                mqtt_stream_consume((uint16_t)total_len);
+                continue;
+            }
+            pos += 2U;
+        }
+
+        /* 严格按 rem_len 计算 payload 长度，防止粘包污染 */
+        pay_len = (pos <= pkt_end) ? (pkt_end - pos) : 0U;
+        copy_len = (pay_len < (uint32_t)(payload_max - 1U)) ? (uint16_t)pay_len : (uint16_t)(payload_max - 1U);
+        if (copy_len > 0U) {
+            memcpy(out_payload, &s_rx_buf[pos], copy_len);
+        }
+        out_payload[copy_len] = '\0';
+
+        mqtt_stream_consume((uint16_t)total_len);
+        return true;
     }
-    copy_len = (pay_len < (uint16_t)(payload_max - 1U)) ? pay_len : (uint16_t)(payload_max - 1U);
-    if (copy_len > 0U) {
-        memcpy(out_payload, &s_rx_buf[pos], copy_len);
-    }
-    out_payload[copy_len] = '\0';
-    return true;
 }
 
 int MQTT_FormatTelemetryJson(const WellRecord_t *rec, char *buf, uint16_t buf_size)
@@ -343,7 +504,7 @@ int MQTT_FormatTelemetryJson(const WellRecord_t *rec, char *buf, uint16_t buf_si
     t_fault = (rec->temp_fault == (uint8_t)TEMP_FAULT_OPEN) ? "open" : "normal";
     free_heap_kb = (float)rec->free_heap_kb10 / 10.0f;
 
-    return snprintf(
+    int n = snprintf(
         buf, buf_size,
         "{"
         "\"node_id\":\"%s\","
@@ -380,6 +541,7 @@ int MQTT_FormatTelemetryJson(const WellRecord_t *rec, char *buf, uint16_t buf_si
         (unsigned long)rec->uptime_s,
         (unsigned)rec->history
     );
+    return (n > 0 && n < (int)buf_size) ? n : -1;
 }
 
 int MQTT_FormatAckJson(const char *type,
@@ -399,7 +561,7 @@ int MQTT_FormatAckJson(const char *type,
         ok = false;
     }
 
-    return snprintf(
+    int n = snprintf(
         buf, buf_size,
         "{"
         "\"type\":\"%s\","
@@ -416,25 +578,30 @@ int MQTT_FormatAckJson(const char *type,
         (message != NULL) ? message : "",
         ota_progress
     );
+    return (n > 0 && n < (int)buf_size) ? n : -1;
 }
 
 /* 轻量级 JSON 字段提取辅助函数（零动态内存分配） */
 static const char *json_find_key(const char *json, const char *key)
 {
-    const char *p = strstr(json, key);
-    if (p == NULL) {
-        return NULL;
+    size_t      klen = strlen(key);
+    const char *search = json;
+
+    while ((search = strstr(search, key)) != NULL) {
+        const char *p = search + klen;
+        while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') {
+            p++;
+        }
+        if (*p == ':') {
+            p++;
+            while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') {
+                p++;
+            }
+            return p;
+        }
+        search = p;
     }
-    p += strlen(key);
-    p = strchr(p, ':');
-    if (p == NULL) {
-        return NULL;
-    }
-    p++;
-    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') {
-        p++;
-    }
-    return p;
+    return NULL;
 }
 
 static bool json_get_str(const char *json, const char *key, char *out, uint16_t out_max)
